@@ -1,0 +1,69 @@
+{
+  "about": "Shared test vectors for parsing the model's labelled lines into alert fields. Missing lines become 'not stated'. Both clients must produce exactly these fields.",
+  "cases": [
+    {
+      "name": "clean ten lines",
+      "output": "ETA: 35 min\nALERT: Stroke alert\nAGE AND SEX: 70s, female\nCHIEF COMPLAINT: positive Cincinnati stroke scale: right facial droop, right arm drift, slurred speech\nPRESENT CONDITION: Last known well 14:10, reported by husband\nVITAL SIGNS: SBP 178; pulse oximetry 96%; GCS 14; blood glucose 112 mg/dL\nECG: not stated\nRELEVANT HISTORY: not stated\nTESTS AND TREATMENT: 12-lead ECG done\nTREND: no change en route",
+      "fields": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s, female",
+        "chiefComplaint": "positive Cincinnati stroke scale: right facial droop, right arm drift, slurred speech",
+        "presentCondition": "Last known well 14:10, reported by husband",
+        "vitalSigns": "SBP 178; pulse oximetry 96%; GCS 14; blood glucose 112 mg/dL",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "12-lead ECG done",
+        "trend": "no change en route"
+      }
+    },
+    {
+      "name": "markdown, mixed case, preamble and missing lines",
+      "output": "Here is the alert:\n\n**ETA:** 50 min\n- **Alert:** Trauma alert\n* Age and sex: 30s, male\nChief Complaint : rollover, ejected\nvital signs: SBP 88; pulse 124; GCS 13\nTests and Treatment: oxygen given; IV attempted\nTrend: SBP falling since scene\n\nLet me know if you need changes.",
+      "fields": {
+        "eta": "50 min",
+        "alert": "Trauma alert",
+        "ageSex": "30s, male",
+        "chiefComplaint": "rollover, ejected",
+        "presentCondition": "not stated",
+        "vitalSigns": "SBP 88; pulse 124; GCS 13",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "oxygen given; IV attempted",
+        "trend": "SBP falling since scene"
+      }
+    },
+    {
+      "name": "empty values, N/A and a repeated label keep the first value",
+      "output": "ETA: 45 min\nALERT: STEMI alert\nAGE AND SEX: 60s, male\nCHIEF COMPLAINT: chest pain, 40 min\nPRESENT CONDITION:\nVITAL SIGNS: SBP 104; pulse 58; pulse oximetry 93%\nECG: 12-lead: STEMI\nRELEVANT HISTORY: N/A\nTESTS AND TREATMENT: aspirin given; oxygen given; IV in\nTREND: pain unchanged\nTREND: improving",
+      "fields": {
+        "eta": "45 min",
+        "alert": "STEMI alert",
+        "ageSex": "60s, male",
+        "chiefComplaint": "chest pain, 40 min",
+        "presentCondition": "not stated",
+        "vitalSigns": "SBP 104; pulse 58; pulse oximetry 93%",
+        "ecg": "12-lead: STEMI",
+        "history": "not stated",
+        "testsTreatment": "aspirin given; oxygen given; IV in",
+        "trend": "pain unchanged"
+      }
+    },
+    {
+      "name": "no recognizable lines gives all not stated",
+      "output": "I cannot help with that.",
+      "fields": {
+        "eta": "not stated",
+        "alert": "not stated",
+        "ageSex": "not stated",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "not stated",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      }
+    }
+  ]
+}

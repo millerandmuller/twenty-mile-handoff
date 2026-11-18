@@ -1,0 +1,19 @@
+# dependencies and builds
+node_modules/
+web/dist/
+ios/build/
+ios/HandoffCore/.build/
+ios/HandoffCore/.swiftpm/
+.firebase/
+*.log
+
+# secrets and local config (App Check debug tokens live here)
+.env.local
+*.local
+
+# Xcode user state
+xcuserdata/
+*.xcuserstate
+DerivedData/
+
+.DS_Store

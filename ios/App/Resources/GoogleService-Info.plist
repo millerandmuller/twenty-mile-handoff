@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>API_KEY</key>
+	<string>AIzaSyDy4pCuO1dSkyHR6Ns1c3tnU05s9xq0yzU</string>
+	<key>GCM_SENDER_ID</key>
+	<string>776421452822</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>com.millerandmuller.twentymilehandoff</string>
+	<key>PROJECT_ID</key>
+	<string>twenty-mile-handoff</string>
+	<key>STORAGE_BUCKET</key>
+	<string>twenty-mile-handoff.firebasestorage.app</string>
+	<key>IS_ADS_ENABLED</key>
+	<false></false>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<false></false>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true></true>
+	<key>IS_GCM_ENABLED</key>
+	<true></true>
+	<key>IS_SIGNIN_ENABLED</key>
+	<true></true>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:776421452822:ios:61348088e55bddcc135937</string>
+</dict>
+</plist>

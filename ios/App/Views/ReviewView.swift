@@ -1,0 +1,99 @@
+import HandoffCore
+import SwiftUI
+
+/// The draft beside what she said. Unmatched values are flagged and block sending
+/// until removed or confirmed ("I said this").
+struct ReviewView: View {
+    @Environment(AppModel.self) private var app
+    @Bindable var composer: ComposerModel
+
+    var body: some View {
+        NavigationStack {
+            if let draft = composer.draft {
+                let flags = composer.unresolvedFlags(draft)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        HStack {
+                            Text("Check before sending").font(.headline)
+                            Spacer()
+                            SourceBadge(source: draft.source)
+                        }
+                        if !draft.message.isEmpty {
+                            Text(draft.message).foregroundStyle(.secondary)
+                        }
+                        saidPanel(draft)
+                        ForEach(flags, id: \.id) { flag in flagRow(flag) }
+                        ForEach(composer.kit.format.fields) { f in
+                            fieldRow(f, draft: draft, flagged: flags.contains { $0.field == f.key })
+                        }
+                        Button {
+                            composer.send(store: app.store, unitId: app.session.unitId, unitUid: app.session.uid ?? "")
+                        } label: {
+                            Text("Confirm and send").font(.title3.bold()).frame(maxWidth: .infinity, minHeight: 60)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(!flags.isEmpty)
+                    }
+                    .padding(16)
+                }
+                .navigationTitle(composer.kit.format.alertTypeLabel(draft.alertType))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Discard") { composer.discard() }
+                    }
+                }
+            }
+        }
+    }
+
+    private func saidPanel(_ draft: Draft) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("What you said").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            Text(highlighted(composer.noteWords(draft)))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+        }
+    }
+
+    private func highlighted(_ words: [NoteWord]) -> AttributedString {
+        var out = AttributedString()
+        for w in words {
+            var part = AttributedString(w.text)
+            if w.used {
+                part.backgroundColor = .yellow.opacity(0.35)
+            }
+            out.append(part)
+        }
+        return out
+    }
+
+    private func flagRow(_ flag: Flag) -> some View {
+        let label = composer.kit.format.fields.first { $0.key == flag.field }?.label ?? flag.field
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("“\(flag.text)” in \(label). This value is not in what you said.")
+                .foregroundStyle(.red)
+            HStack {
+                Button("Remove") { composer.remove(flag) }.buttonStyle(.bordered)
+                Button("I said this") { composer.confirm(flag) }.buttonStyle(.bordered)
+            }
+        }
+        .padding(12)
+        .overlay(alignment: .leading) { Rectangle().fill(.red).frame(width: 4) }
+    }
+
+    private func fieldRow(_ f: AlertFormat.Field, draft: Draft, flagged: Bool) -> some View {
+        let value = draft.fields[f.key] ?? composer.kit.format.notStated
+        let text = Binding(
+            get: { value == composer.kit.format.notStated ? "" : value },
+            set: { composer.setField(f.key, $0) }
+        )
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(f.label).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            TextField("Not stated", text: text, axis: .vertical)
+                .padding(10)
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(flagged ? Color.red : Color.secondary.opacity(0.4), lineWidth: flagged ? 2 : 1))
+        }
+    }
+}

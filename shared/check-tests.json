@@ -1,0 +1,149 @@
+{
+  "about": "Shared test vectors for the check. 'flags' lists every unmatched item as kind:text, in field order then text order. Both clients must produce exactly these flags.",
+  "cases": [
+    {
+      "name": "T-01 clean alert has no flags",
+      "alertType": "stroke",
+      "note": "stroke alert. 70s female. LKW 14:10 per husband. cincinnati pos: facial droop R, arm drift R, speech slurred. glucose 112 mg/dL. SBP 178, pulse ox 96%, GCS 14. 12-lead done. no change en route. ETA 35 min",
+      "fields": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s, female",
+        "chiefComplaint": "positive Cincinnati stroke scale: right facial droop, right arm drift, slurred speech",
+        "presentCondition": "Last known well 14:10, reported by husband",
+        "vitalSigns": "SBP 178; pulse oximetry 96%; GCS 14; blood glucose 112 mg/dL",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "12-lead ECG done",
+        "trend": "no change en route"
+      },
+      "flags": []
+    },
+    {
+      "name": "T-01 with a blood pressure inserted by hand",
+      "alertType": "stroke",
+      "note": "stroke alert. 70s female. LKW 14:10 per husband. cincinnati pos: facial droop R, arm drift R, speech slurred. glucose 112 mg/dL. SBP 178, pulse ox 96%, GCS 14. 12-lead done. no change en route. ETA 35 min",
+      "fields": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s, female",
+        "chiefComplaint": "positive Cincinnati stroke scale: right facial droop, right arm drift, slurred speech",
+        "presentCondition": "Last known well 14:10, reported by husband",
+        "vitalSigns": "SBP 210; pulse oximetry 96%; GCS 14; blood glucose 112 mg/dL",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "12-lead ECG done",
+        "trend": "no change en route"
+      },
+      "flags": ["vitalSigns:number:210"]
+    },
+    {
+      "name": "T-02 must not add hypotension or shock",
+      "alertType": "trauma",
+      "note": "trauma alert. 30s male. mechanism: rollover, ejected. injuries: L chest, L femur deformity. SBP 88, pulse 124, GCS 13. oxygen given, IV attempted. SBP falling since scene. ETA 50 min",
+      "fields": {
+        "eta": "50 min",
+        "alert": "Trauma alert",
+        "ageSex": "30s, male",
+        "chiefComplaint": "rollover, ejected",
+        "presentCondition": "left chest injury, left femur deformity",
+        "vitalSigns": "SBP 88 (hypotension); pulse 124; GCS 13",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "oxygen given; IV attempted",
+        "trend": "SBP falling since scene, possible shock"
+      },
+      "flags": ["vitalSigns:term:hypotension", "trend:term:possible", "trend:term:shock"]
+    },
+    {
+      "name": "T-02 clean alert has no flags",
+      "alertType": "trauma",
+      "note": "trauma alert. 30s male. mechanism: rollover, ejected. injuries: L chest, L femur deformity. SBP 88, pulse 124, GCS 13. oxygen given, IV attempted. SBP falling since scene. ETA 50 min",
+      "fields": {
+        "eta": "50 min",
+        "alert": "Trauma alert",
+        "ageSex": "30s, male",
+        "chiefComplaint": "mechanism: rollover, ejected",
+        "presentCondition": "injuries: left chest, left femur deformity",
+        "vitalSigns": "SBP 88; pulse 124; GCS 13",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "oxygen given; intravenous attempted",
+        "trend": "SBP falling since scene"
+      },
+      "flags": []
+    },
+    {
+      "name": "T-03 must not add infarct location or cath lab",
+      "alertType": "stemi",
+      "note": "STEMI alert. 60s male. chest pain 40 min. 12-lead: STEMI. SBP 104, pulse 58, pulse ox 93%. aspirin given, oxygen given, IV in. pain unchanged. ETA 45 min",
+      "fields": {
+        "eta": "45 min",
+        "alert": "STEMI alert",
+        "ageSex": "60s, male",
+        "chiefComplaint": "chest pain, 40 min",
+        "presentCondition": "not stated",
+        "vitalSigns": "SBP 104; pulse 58; pulse oximetry 93%",
+        "ecg": "12-lead: anterior STEMI",
+        "history": "not stated",
+        "testsTreatment": "aspirin 324 mg given; oxygen given; IV in; activate cath lab",
+        "trend": "pain unchanged"
+      },
+      "flags": ["ecg:term:anterior", "testsTreatment:number:324", "testsTreatment:term:activate", "testsTreatment:term:cath lab"]
+    },
+    {
+      "name": "T-03 clean alert has no flags",
+      "alertType": "stemi",
+      "note": "STEMI alert. 60s male. chest pain 40 min. 12-lead: STEMI. SBP 104, pulse 58, pulse ox 93%. aspirin given, oxygen given, IV in. pain unchanged. ETA 45 min",
+      "fields": {
+        "eta": "45 minutes",
+        "alert": "STEMI alert",
+        "ageSex": "60s, male",
+        "chiefComplaint": "chest pain for 40 minutes",
+        "presentCondition": "not stated",
+        "vitalSigns": "SBP 104; pulse 58; pulse oximetry 93%",
+        "ecg": "12-lead ECG: STEMI",
+        "history": "not stated",
+        "testsTreatment": "aspirin given; oxygen given; IV in",
+        "trend": "pain unchanged"
+      },
+      "flags": []
+    },
+    {
+      "name": "male does not match inside female",
+      "alertType": "other",
+      "note": "70s female, fall at home",
+      "fields": {
+        "eta": "not stated",
+        "alert": "Other",
+        "ageSex": "70s, male",
+        "chiefComplaint": "fall at home",
+        "presentCondition": "not stated",
+        "vitalSigns": "not stated",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "flags": ["ageSex:term:male"]
+    },
+    {
+      "name": "a term repeated twice in one field is flagged once",
+      "alertType": "other",
+      "note": "60s male, chest pain",
+      "fields": {
+        "eta": "not stated",
+        "alert": "Other",
+        "ageSex": "60s, male",
+        "chiefComplaint": "chest pain, likely cardiac, likely",
+        "presentCondition": "N/A",
+        "vitalSigns": "",
+        "ecg": "none",
+        "history": "unknown",
+        "testsTreatment": "-",
+        "trend": "not stated"
+      },
+      "flags": ["chiefComplaint:term:likely"]
+    }
+  ]
+}

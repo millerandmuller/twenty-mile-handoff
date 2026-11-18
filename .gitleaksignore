@@ -1,0 +1,4 @@
+# Public client identifiers, not secrets: Firebase web apiKey (access enforced by rules, Auth, App Check)
+# and the reCAPTCHA Enterprise site key (embedded in every page by design).
+web/.env:generic-api-key:1
+web/src/config/firebase-config.ts:gcp-api-key:4

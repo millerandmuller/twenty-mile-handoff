@@ -1,0 +1,39 @@
+rules_version = '2';
+// Units write their own alerts; the hospital reads all and may only acknowledge.
+// Roles come from the demo account email pattern (shared/ai-config.json).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function email() {
+      return request.auth != null && request.auth.token.email != null ? request.auth.token.email : '';
+    }
+    function isUnit() {
+      return email().matches('^unit-[a-z0-9-]+@twentymilehandoff[.]example$');
+    }
+    function isHospital() {
+      return email().matches('^ed-[a-z0-9-]+@twentymilehandoff[.]example$');
+    }
+    function validNewAlert(d) {
+      return d.keys().hasOnly(['alertType', 'fields', 'sourceText', 'inferenceSource', 'confirmedFlags',
+                               'etaMinutes', 'unitId', 'unitUid', 'platform', 'writtenAt', 'receivedAt',
+                               'status', 'acknowledgedAt'])
+        && d.unitUid == request.auth.uid
+        && d.status == 'sent'
+        && d.acknowledgedAt == null
+        && d.receivedAt == request.time
+        && d.inferenceSource in ['on_device', 'in_cloud', 'manual']
+        && d.platform in ['web', 'ios']
+        && d.fields is map
+        && d.sourceText is string && d.sourceText.size() <= 4000;
+    }
+
+    match /alerts/{alertId} {
+      allow create: if isUnit() && validNewAlert(request.resource.data);
+      allow read: if isHospital() || (isUnit() && resource.data.unitUid == request.auth.uid);
+      allow update: if isHospital()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acknowledgedAt', 'acknowledgedBy'])
+        && request.resource.data.status == 'acknowledged'
+        && request.resource.data.acknowledgedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

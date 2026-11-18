@@ -1,0 +1,23 @@
+{
+  "about": "Curated demo scenarios. No real patient. Written from published protocol content, not from any ambulance service.",
+  "scenarios": [
+    {
+      "id": "T-01",
+      "title": "Stroke",
+      "alertType": "stroke",
+      "note": "stroke alert. 70s female. LKW 14:10 per husband. cincinnati pos: facial droop R, arm drift R, speech slurred. glucose 112 mg/dL. SBP 178, pulse ox 96%, GCS 14. 12-lead done. no change en route. ETA 35 min"
+    },
+    {
+      "id": "T-02",
+      "title": "Trauma",
+      "alertType": "trauma",
+      "note": "trauma alert. 30s male. mechanism: rollover, ejected. injuries: L chest, L femur deformity. SBP 88, pulse 124, GCS 13. oxygen given, IV attempted. SBP falling since scene. ETA 50 min"
+    },
+    {
+      "id": "T-03",
+      "title": "STEMI",
+      "alertType": "stemi",
+      "note": "STEMI alert. 60s male. chest pain 40 min. 12-lead: STEMI. SBP 104, pulse 58, pulse ox 93%. aspirin given, oxygen given, IV in. pain unchanged. ETA 45 min"
+    }
+  ]
+}

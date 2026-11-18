@@ -1,0 +1,51 @@
+# Generate the Xcode project with: xcodegen generate
+name: TwentyMileHandoff
+options:
+  bundleIdPrefix: com.millerandmuller
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    # Pinned: 13.0.0 removed HybridModel; its replacement needs iOS 27 + Xcode 27.
+    exactVersion: "12.19.3"
+  HandoffCore:
+    path: HandoffCore
+targets:
+  TwentyMileHandoff:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: ../shared
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.millerandmuller.twentymilehandoff
+        PRODUCT_NAME: Twenty Mile Handoff
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Handoff
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Dictation turns what you say into text on this iPhone, with no network."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "The microphone is used for dictation of the field note."
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        OTHER_LDFLAGS: "$(inherited) -ObjC"
+    dependencies:
+      - package: Firebase
+        product: FirebaseAILogic
+      - package: Firebase
+        product: FirebaseAuth
+      - package: Firebase
+        product: FirebaseFirestore
+      - package: Firebase
+        product: FirebaseAppCheck
+      - package: Firebase
+        product: FirebaseRemoteConfig
+      - package: HandoffCore

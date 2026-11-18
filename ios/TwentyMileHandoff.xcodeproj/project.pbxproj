@@ -1,0 +1,499 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		1101CB5592E219046DCD7EE1 /* FirebaseAILogic in Frameworks */ = {isa = PBXBuildFile; productRef = A0246B87FDC13B643E8A98D5 /* FirebaseAILogic */; };
+		1176718E80E1EF787E872C68 /* ComposerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6C0EF95772D36CEB41840C1 /* ComposerView.swift */; };
+		1BDDF5C409B9A7F5D21ED00B /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = CA518EEDD910F87D3030CF19 /* FirebaseAppCheck */; };
+		1D4AC14B37C9885F4CF9F608 /* Policy.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDBEA3600A0164BBC05262D7 /* Policy.swift */; };
+		217D22A50FB08C5AA9CDAAB2 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAC45642C4A91D5F78E07E86 /* RootView.swift */; };
+		2FCF778E1118FAC9253C0D49 /* ComposerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D52AF0B98550A1D2C5815DD /* ComposerModel.swift */; };
+		457ED66DACBF412E8054FA5B /* AlertWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B6029BC9BBF93C7499C0191 /* AlertWriter.swift */; };
+		4890D8EB66D1972BD1C54A7A /* HandoffCore in Frameworks */ = {isa = PBXBuildFile; productRef = 20FEA232F740D445C37D9C06 /* HandoffCore */; };
+		4FE9FA90BE5BCF8F21C31628 /* Dictation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2135D618FA1FDA0B7A9A3509 /* Dictation.swift */; };
+		60ED40C9907CE235B7D3DCF7 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 7AAE068D138153E1B7D950B4 /* FirebaseAuth */; };
+		61B6A239A93013D606A712D5 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD83F9E20862D3DA8ED6EF1D /* AppModel.swift */; };
+		6782639F2ED2EA7CADB92F8D /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 0E1E117D7B60712D787C068C /* GoogleService-Info.plist */; };
+		69FA8A6BFDC478A3892BE697 /* TwentyMileHandoffApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 382125FEA8D7A8E27711EE06 /* TwentyMileHandoffApp.swift */; };
+		721D6F69E9AF811FC0C220AF /* FirebaseRemoteConfig in Frameworks */ = {isa = PBXBuildFile; productRef = AACEEC03A5F654B2A355C5B8 /* FirebaseRemoteConfig */; };
+		740B75E16FE801B7F3574A95 /* shared in Resources */ = {isa = PBXBuildFile; fileRef = 77FA72D2A04DEA2B01D76262 /* shared */; };
+		7940212AA922C73709D67411 /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AD14B636ED2C989D1814E0E /* SignInView.swift */; };
+		8A1037502AE519F4CBD622B1 /* Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = A83BF1158BA0640D7FC07D09 /* Session.swift */; };
+		8D5731BDF085E4932C1341F4 /* ReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5414AEEA039E2B9E2E0D9586 /* ReviewView.swift */; };
+		9615A4AB34EA5250782946F3 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = DB006F33813DB2F207A4ADF9 /* FirebaseFirestore */; };
+		B2CC2CEDC4E5E8E7835A457A /* AlertStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFD0D1EE1966355DF9327E99 /* AlertStore.swift */; };
+		BA83074C57CEC5861431F5A9 /* Connectivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF7087015BC86292CFCE468C /* Connectivity.swift */; };
+		E279887D003CAAC9824F225E /* AlertKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B37398E2CBDD50BDB7534CB /* AlertKit.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0AD14B636ED2C989D1814E0E /* SignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInView.swift; sourceTree = "<group>"; };
+		0E1E117D7B60712D787C068C /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		1B6029BC9BBF93C7499C0191 /* AlertWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertWriter.swift; sourceTree = "<group>"; };
+		2135D618FA1FDA0B7A9A3509 /* Dictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Dictation.swift; sourceTree = "<group>"; };
+		382125FEA8D7A8E27711EE06 /* TwentyMileHandoffApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TwentyMileHandoffApp.swift; sourceTree = "<group>"; };
+		5414AEEA039E2B9E2E0D9586 /* ReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewView.swift; sourceTree = "<group>"; };
+		77FA72D2A04DEA2B01D76262 /* shared */ = {isa = PBXFileReference; lastKnownFileType = folder; name = shared; path = ../shared; sourceTree = SOURCE_ROOT; };
+		7D52AF0B98550A1D2C5815DD /* ComposerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposerModel.swift; sourceTree = "<group>"; };
+		854E4B5866EBED4B588EDB5B /* TwentyMileHandoff.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TwentyMileHandoff.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8B37398E2CBDD50BDB7534CB /* AlertKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertKit.swift; sourceTree = "<group>"; };
+		A83BF1158BA0640D7FC07D09 /* Session.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Session.swift; sourceTree = "<group>"; };
+		BFD0D1EE1966355DF9327E99 /* AlertStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertStore.swift; sourceTree = "<group>"; };
+		C01AC321CDED7A7F9B251A50 /* HandoffCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HandoffCore; path = HandoffCore; sourceTree = SOURCE_ROOT; };
+		CAC45642C4A91D5F78E07E86 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		DD83F9E20862D3DA8ED6EF1D /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		F6C0EF95772D36CEB41840C1 /* ComposerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposerView.swift; sourceTree = "<group>"; };
+		FDBEA3600A0164BBC05262D7 /* Policy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Policy.swift; sourceTree = "<group>"; };
+		FF7087015BC86292CFCE468C /* Connectivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Connectivity.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		0787879F8560B80FAE5F8A15 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1101CB5592E219046DCD7EE1 /* FirebaseAILogic in Frameworks */,
+				60ED40C9907CE235B7D3DCF7 /* FirebaseAuth in Frameworks */,
+				9615A4AB34EA5250782946F3 /* FirebaseFirestore in Frameworks */,
+				1BDDF5C409B9A7F5D21ED00B /* FirebaseAppCheck in Frameworks */,
+				721D6F69E9AF811FC0C220AF /* FirebaseRemoteConfig in Frameworks */,
+				4890D8EB66D1972BD1C54A7A /* HandoffCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1791F8C68CEDA0A9D1C91975 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				C01AC321CDED7A7F9B251A50 /* HandoffCore */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		2EE237AB5FDB019E308B6764 /* product */ = {
+			isa = PBXGroup;
+			children = (
+				77FA72D2A04DEA2B01D76262 /* shared */,
+			);
+			name = product;
+			path = ..;
+			sourceTree = "<group>";
+		};
+		4EB3DA7E3EBCF4821C7269F3 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				854E4B5866EBED4B588EDB5B /* TwentyMileHandoff.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		79AE8CEA187A772A777C18C4 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				0E1E117D7B60712D787C068C /* GoogleService-Info.plist */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		DC417274CD01C1A26688B796 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				F6C0EF95772D36CEB41840C1 /* ComposerView.swift */,
+				5414AEEA039E2B9E2E0D9586 /* ReviewView.swift */,
+				CAC45642C4A91D5F78E07E86 /* RootView.swift */,
+				0AD14B636ED2C989D1814E0E /* SignInView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		DFAEA9B7EC0E03ECFDC8CCEC /* App */ = {
+			isa = PBXGroup;
+			children = (
+				382125FEA8D7A8E27711EE06 /* TwentyMileHandoffApp.swift */,
+				79AE8CEA187A772A777C18C4 /* Resources */,
+				E770F8BD34785165E73DBB6C /* Services */,
+				DC417274CD01C1A26688B796 /* Views */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		E770F8BD34785165E73DBB6C /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				8B37398E2CBDD50BDB7534CB /* AlertKit.swift */,
+				BFD0D1EE1966355DF9327E99 /* AlertStore.swift */,
+				1B6029BC9BBF93C7499C0191 /* AlertWriter.swift */,
+				DD83F9E20862D3DA8ED6EF1D /* AppModel.swift */,
+				7D52AF0B98550A1D2C5815DD /* ComposerModel.swift */,
+				FF7087015BC86292CFCE468C /* Connectivity.swift */,
+				2135D618FA1FDA0B7A9A3509 /* Dictation.swift */,
+				FDBEA3600A0164BBC05262D7 /* Policy.swift */,
+				A83BF1158BA0640D7FC07D09 /* Session.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		F47FB6F2C1BA78986353EDD6 = {
+			isa = PBXGroup;
+			children = (
+				DFAEA9B7EC0E03ECFDC8CCEC /* App */,
+				1791F8C68CEDA0A9D1C91975 /* Packages */,
+				2EE237AB5FDB019E308B6764 /* product */,
+				4EB3DA7E3EBCF4821C7269F3 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		86434DBD8AC904E825820CD7 /* TwentyMileHandoff */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C8B00646C2AD14BCCB15BB2A /* Build configuration list for PBXNativeTarget "TwentyMileHandoff" */;
+			buildPhases = (
+				E31A055E53A907CAF49C4D02 /* Sources */,
+				DD9C5128248863E542E61C63 /* Resources */,
+				0787879F8560B80FAE5F8A15 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TwentyMileHandoff;
+			packageProductDependencies = (
+				A0246B87FDC13B643E8A98D5 /* FirebaseAILogic */,
+				7AAE068D138153E1B7D950B4 /* FirebaseAuth */,
+				DB006F33813DB2F207A4ADF9 /* FirebaseFirestore */,
+				CA518EEDD910F87D3030CF19 /* FirebaseAppCheck */,
+				AACEEC03A5F654B2A355C5B8 /* FirebaseRemoteConfig */,
+				20FEA232F740D445C37D9C06 /* HandoffCore */,
+			);
+			productName = TwentyMileHandoff;
+			productReference = 854E4B5866EBED4B588EDB5B /* TwentyMileHandoff.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		1C3469548C632AB38EB8C68F /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 69276DFE34C2E4266BBC36E6 /* Build configuration list for PBXProject "TwentyMileHandoff" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = F47FB6F2C1BA78986353EDD6;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				FF73EEEC2675CEC9070DEC57 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				C035E35841E448D0CB25C206 /* XCLocalSwiftPackageReference "HandoffCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 4EB3DA7E3EBCF4821C7269F3 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				86434DBD8AC904E825820CD7 /* TwentyMileHandoff */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		DD9C5128248863E542E61C63 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6782639F2ED2EA7CADB92F8D /* GoogleService-Info.plist in Resources */,
+				740B75E16FE801B7F3574A95 /* shared in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		E31A055E53A907CAF49C4D02 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E279887D003CAAC9824F225E /* AlertKit.swift in Sources */,
+				B2CC2CEDC4E5E8E7835A457A /* AlertStore.swift in Sources */,
+				457ED66DACBF412E8054FA5B /* AlertWriter.swift in Sources */,
+				61B6A239A93013D606A712D5 /* AppModel.swift in Sources */,
+				2FCF778E1118FAC9253C0D49 /* ComposerModel.swift in Sources */,
+				1176718E80E1EF787E872C68 /* ComposerView.swift in Sources */,
+				BA83074C57CEC5861431F5A9 /* Connectivity.swift in Sources */,
+				4FE9FA90BE5BCF8F21C31628 /* Dictation.swift in Sources */,
+				1D4AC14B37C9885F4CF9F608 /* Policy.swift in Sources */,
+				8D5731BDF085E4932C1341F4 /* ReviewView.swift in Sources */,
+				217D22A50FB08C5AA9CDAAB2 /* RootView.swift in Sources */,
+				8A1037502AE519F4CBD622B1 /* Session.swift in Sources */,
+				7940212AA922C73709D67411 /* SignInView.swift in Sources */,
+				69FA8A6BFDC478A3892BE697 /* TwentyMileHandoffApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		4717910B4DEDEE30725DCF5A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Handoff;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "The microphone is used for dictation of the field note.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Dictation turns what you say into text on this iPhone, with no network.";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				OTHER_LDFLAGS = "$(inherited) -ObjC";
+				PRODUCT_BUNDLE_IDENTIFIER = com.millerandmuller.twentymilehandoff;
+				PRODUCT_NAME = "Twenty Mile Handoff";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		6E5F49B8F57F151BE3800880 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Handoff;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "The microphone is used for dictation of the field note.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Dictation turns what you say into text on this iPhone, with no network.";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				OTHER_LDFLAGS = "$(inherited) -ObjC";
+				PRODUCT_BUNDLE_IDENTIFIER = com.millerandmuller.twentymilehandoff;
+				PRODUCT_NAME = "Twenty Mile Handoff";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		7150E8BB2371D562C5FD0D25 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		9079F2858C2D6216C8CC5786 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		69276DFE34C2E4266BBC36E6 /* Build configuration list for PBXProject "TwentyMileHandoff" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9079F2858C2D6216C8CC5786 /* Debug */,
+				7150E8BB2371D562C5FD0D25 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C8B00646C2AD14BCCB15BB2A /* Build configuration list for PBXNativeTarget "TwentyMileHandoff" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4717910B4DEDEE30725DCF5A /* Debug */,
+				6E5F49B8F57F151BE3800880 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		C035E35841E448D0CB25C206 /* XCLocalSwiftPackageReference "HandoffCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = HandoffCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		FF73EEEC2675CEC9070DEC57 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = exactVersion;
+				version = 12.19.3;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		20FEA232F740D445C37D9C06 /* HandoffCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HandoffCore;
+		};
+		7AAE068D138153E1B7D950B4 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FF73EEEC2675CEC9070DEC57 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+		A0246B87FDC13B643E8A98D5 /* FirebaseAILogic */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FF73EEEC2675CEC9070DEC57 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAILogic;
+		};
+		AACEEC03A5F654B2A355C5B8 /* FirebaseRemoteConfig */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FF73EEEC2675CEC9070DEC57 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseRemoteConfig;
+		};
+		CA518EEDD910F87D3030CF19 /* FirebaseAppCheck */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FF73EEEC2675CEC9070DEC57 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAppCheck;
+		};
+		DB006F33813DB2F207A4ADF9 /* FirebaseFirestore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FF73EEEC2675CEC9070DEC57 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFirestore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 1C3469548C632AB38EB8C68F /* Project object */;
+}

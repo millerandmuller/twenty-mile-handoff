@@ -1,0 +1,9 @@
+{
+  "parameters": {
+    "cloud_fallback_enabled": {
+      "defaultValue": { "value": "true" },
+      "description": "When false, no device may fall back to the cloud model; the composer shows 'Cloud fallback off by policy'.",
+      "valueType": "BOOLEAN"
+    }
+  }
+}

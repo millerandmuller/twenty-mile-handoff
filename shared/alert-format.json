@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "reference": "Vermont Statewide EMS Protocols 2025, policy 8.3 (hospital report content), field order",
+  "alertTypes": [
+    { "key": "stroke", "label": "Stroke alert" },
+    { "key": "stemi", "label": "STEMI alert" },
+    { "key": "trauma", "label": "Trauma alert" },
+    { "key": "sepsis", "label": "Sepsis alert" },
+    { "key": "other", "label": "Other" }
+  ],
+  "fields": [
+    { "key": "eta", "label": "ETA", "hint": "minutes to arrival, as stated" },
+    { "key": "alert", "label": "Alert", "hint": "the alert type as stated" },
+    { "key": "ageSex", "label": "Age and sex", "hint": "age band and sex" },
+    { "key": "chiefComplaint", "label": "Chief complaint", "hint": "complaint, stroke scale or mechanism" },
+    { "key": "presentCondition", "label": "Present condition", "hint": "onset, last known well, injuries" },
+    { "key": "vitalSigns", "label": "Vital signs", "hint": "every vital sign as stated" },
+    { "key": "ecg", "label": "ECG", "hint": "ECG rhythm or reading" },
+    { "key": "history", "label": "Relevant history", "hint": "history, allergies, medications" },
+    { "key": "testsTreatment", "label": "Tests and treatment", "hint": "tests done and treatment given" },
+    { "key": "trend", "label": "Trend", "hint": "change en route, response to treatment" }
+  ],
+  "notStated": "not stated"
+}

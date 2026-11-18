@@ -1,0 +1,13 @@
+{
+  "about": "Shared AI and policy settings for both clients.",
+  "cloudModel": "gemini-3.5-flash-lite",
+  "remoteConfig": {
+    "cloudFallbackKey": "cloud_fallback_enabled",
+    "cloudFallbackDefault": true
+  },
+  "collection": "alerts",
+  "accounts": {
+    "unitEmailPattern": "^unit-[a-z0-9-]+@twentymilehandoff\\.example$",
+    "hospitalEmailPattern": "^ed-[a-z0-9-]+@twentymilehandoff\\.example$"
+  }
+}

@@ -39,8 +39,8 @@ public struct Checker: Sendable {
     private let phrases: [Phrase]
     private let terms: [[String]]
     private let notStatedValues: Set<String>
-    private static let tokenPattern = try! NSRegularExpression(pattern: #"\d+(?:[.:]\d+)*|[a-z0-9]+"#)
-    private static let numberPattern = try! NSRegularExpression(pattern: #"^\d+(?:[.:]\d+)*$"#)
+    private static let tokenPattern = try! NSRegularExpression(pattern: #"[0-9]+(?:[.:][0-9]+)*|[a-z0-9]+"#)
+    private static let numberPattern = try! NSRegularExpression(pattern: #"^[0-9]+(?:[.:][0-9]+)*$"#)
 
     public init(rulesData: Data) throws {
         let rules = try JSONDecoder().decode(Rules.self, from: rulesData)
@@ -60,7 +60,8 @@ public struct Checker: Sendable {
     // MARK: tokens
 
     private static func tokens(_ text: String) -> [Token] {
-        let lower = text.lowercased()
+        // NFKC folds fullwidth digits and letters to ASCII, as on the web.
+        let lower = text.precomposedStringWithCompatibilityMapping.lowercased()
         let ns = lower as NSString
         return tokenPattern.matches(in: lower, range: NSRange(location: 0, length: ns.length)).map {
             Token(text: ns.substring(with: $0.range), start: $0.range.location, end: $0.range.location + $0.range.length)

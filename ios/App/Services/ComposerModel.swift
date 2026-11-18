@@ -30,6 +30,10 @@ final class ComposerModel {
     private var consentContinuation: CheckedContinuation<Bool, Never>?
 
     static let manualMessage = "Type the alert in the fields; it will be sent as typed."
+    static let noUsableAlert = "The model returned no usable alert. " + manualMessage
+    /// A model that does not answer is treated as unavailable; the medic is never left waiting.
+    static let writeTimeout: Duration = .seconds(30)
+    private(set) var deviceNote = ""
     static let consentMessage = "No on-device model is available. Use the cloud for this alert? No name or birth date is collected."
 
     init(kit: AlertKit) {
@@ -58,18 +62,22 @@ final class ComposerModel {
         defer { writing = false }
         refreshDeviceState()
 
+        deviceNote = ""
         if deviceState == .available {
             do {
-                return startReview(try await writer.write(prompt: prompt, cloudAllowed: false))
+                let writer = self.writer
+                return startReview(try await withTimeout { try await writer.write(prompt: prompt, cloudAllowed: false) })
             } catch {
                 print("On-device inference failed, offering the fallback: \(error)")
+                deviceNote = "The on-device model did not answer for this alert"
             }
         }
         guard cloudPolicy else { return startManual("Cloud fallback off by policy. " + Self.manualMessage) }
         guard online else { return startManual(Self.manualMessage) }
         guard await askConsent() else { return startManual(Self.manualMessage) }
         do {
-            startReview(try await writer.write(prompt: prompt, cloudAllowed: true))
+            let writer = self.writer
+            startReview(try await withTimeout { try await writer.write(prompt: prompt, cloudAllowed: true) })
         } catch {
             startManual("The alert could not be written. " + Self.manualMessage)
         }
@@ -89,7 +97,24 @@ final class ComposerModel {
     }
 
     private func startReview(_ g: AlertWriter.Generation) {
-        draft = Draft(alertType: alertType, note: note, fields: kit.parser.parse(g.text), source: g.source)
+        let fields = kit.parser.parse(g.text)
+        guard kit.format.hasContent(fields) else { return startManual(Self.noUsableAlert) }
+        draft = Draft(alertType: alertType, note: note, fields: fields, source: g.source)
+    }
+
+    struct TimeoutError: Error {}
+
+    private nonisolated func withTimeout<T: Sendable>(_ work: @escaping @Sendable () async throws -> T) async throws -> T {
+        try await withThrowingTaskGroup(of: T.self) { group in
+            group.addTask { try await work() }
+            group.addTask {
+                try await Task.sleep(for: ComposerModel.writeTimeout)
+                throw TimeoutError()
+            }
+            defer { group.cancelAll() }
+            guard let first = try await group.next() else { throw TimeoutError() }
+            return first
+        }
     }
 
     private func startManual(_ message: String) {
@@ -120,12 +145,18 @@ final class ComposerModel {
         draft?.fields[key] = value.trimmingCharacters(in: .whitespaces).isEmpty ? kit.format.notStated : value
     }
 
-    func noteWords(_ d: Draft) -> [NoteWord] {
-        kit.editor.markUsedWords(d.note, usedTokens: kit.checker.usedSourceTokens(d.fields))
+    /// With a field focused, only that field's words are marked in the note.
+    func noteWords(_ d: Draft, focused: String?) -> [NoteWord] {
+        let fields = focused.map { [$0: d.fields[$0] ?? kit.format.notStated] } ?? d.fields
+        return kit.editor.markUsedWords(d.note, usedTokens: kit.checker.usedSourceTokens(fields))
+    }
+
+    func canSend(_ d: Draft) -> Bool {
+        unresolvedFlags(d).isEmpty && kit.format.hasContent(d.fields)
     }
 
     func send(store: AlertStore, unitId: String, unitUid: String) {
-        guard let d = draft, unresolvedFlags(d).isEmpty else { return }
+        guard let d = draft, canSend(d) else { return }
         store.save(.init(
             alertType: d.alertType, fields: d.fields, sourceText: d.note, source: d.source,
             confirmedFlags: Array(d.confirmed).sorted(), unitId: unitId, unitUid: unitUid

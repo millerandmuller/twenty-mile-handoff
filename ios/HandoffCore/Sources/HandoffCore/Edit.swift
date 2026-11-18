@@ -22,13 +22,50 @@ public struct AlertEditor: Sendable {
         return false
     }
 
-    /// Removes the list item (split on ";" then ",") that holds the flagged text.
+    private static let unitWords: Set<String> = ["mmhg", "mg/dl", "mg", "%", "bpm", "min", "mins", "minutes", "kg", "mmol/l"]
+
+    private func wordHasNumber(_ word: String) -> Bool {
+        checker.canonicalize(word).contains(where: Checker.isNumber)
+    }
+
+    /// Inside an item that holds other numbers ("GCS 14 temp 101"), removes only the flagged
+    /// number with its label words before it and a unit after it. Nil if not applicable.
+    private func removeNumberPair(_ item: String, _ flagged: [String]) -> String? {
+        let words = item.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard let at = words.firstIndex(where: { contains(checker.canonicalize($0), flagged) }) else { return nil }
+        let others = words.enumerated().filter { $0.offset != at && wordHasNumber($0.element) }.count
+        guard others > 0 else { return nil }
+        var start = at
+        while start > 0, !wordHasNumber(words[start - 1]), !(words[start - 1].hasSuffix(",") || words[start - 1].hasSuffix(";")) {
+            start -= 1
+        }
+        var end = at + 1
+        if end < words.count {
+            var unit = words[end].lowercased()
+            if let last = unit.last, ",;.".contains(last) { unit.removeLast() }
+            if Self.unitWords.contains(unit) { end += 1 }
+        }
+        var joined = (Array(words[..<start]) + Array(words[end...])).joined(separator: " ")
+        while let last = joined.last, last == "," || last == ";" || last.isWhitespace { joined.removeLast() }
+        return joined.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Removes the flagged text from a field. If its list item (split on ";" then ",") holds other
+    /// numbers, only the flagged number and its label go; otherwise the whole item goes.
     public func removeFlagged(_ value: String, flaggedText: String) -> String {
         let needle = checker.canonicalize(flaggedText)
+        let isNumber = needle.count == 1 && Checker.isNumber(needle[0])
         let separator = value.contains(";") ? ";" : ","
-        let kept = value.components(separatedBy: separator)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty && !contains(checker.canonicalize($0), needle) }
+        var kept: [String] = []
+        for raw in value.components(separatedBy: separator) {
+            let item = raw.trimmingCharacters(in: .whitespaces)
+            if item.isEmpty { continue }
+            if !contains(checker.canonicalize(item), needle) {
+                kept.append(item)
+                continue
+            }
+            if isNumber, let narrowed = removeNumberPair(item, needle), !narrowed.isEmpty { kept.append(narrowed) }
+        }
         let joined = kept.joined(separator: separator == ";" ? "; " : ", ").trimmingCharacters(in: .whitespaces)
         return joined.isEmpty || checker.isNotStated(joined) ? notStated : joined
     }

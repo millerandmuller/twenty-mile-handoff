@@ -28,6 +28,11 @@ public struct AlertFormat: Decodable, Sendable {
         alertTypes.first { $0.key == key }?.label ?? "Other"
     }
 
+    /// True when the alert says anything beyond its type: a draft with only "not stated" cannot be sent.
+    public func hasContent(_ fields: AlertFields) -> Bool {
+        self.fields.contains { $0.key != "alert" && (fields[$0.key] ?? notStated) != notStated }
+    }
+
     public func emptyFields() -> AlertFields {
         Dictionary(uniqueKeysWithValues: fields.map { ($0.key, notStated) })
     }

@@ -3,7 +3,7 @@
 // Usage: UNIT_EMAIL=... UNIT_PASSWORD=... ED_EMAIL=... ED_PASSWORD=... npx vite-node scripts/smoke-handoff.ts
 import { deleteApp, initializeApp, type FirebaseApp } from "firebase/app";
 import { getAuth, signInWithEmailAndPassword } from "firebase/auth";
-import { doc, getDoc, getFirestore, updateDoc, addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, getFirestore, updateDoc, addDoc, collection, serverTimestamp, Timestamp } from "firebase/firestore";
 import scenarios from "../../shared/scenarios/scenarios.json";
 import { firebaseConfig } from "../src/config/firebase-config";
 import { emptyFields } from "../src/core/format";
@@ -76,12 +76,28 @@ async function main(): Promise<void> {
   );
   await expectDenied("hospital rewrites alert fields", () => updateDoc(doc(edDb, "alerts", id), { "fields.eta": "5 min" }));
 
+  const valid = {
+    alertType: "stroke", fields, sourceText: "probe", inferenceSource: "manual", confirmedFlags: [],
+    etaMinutes: 35, unitId: "smoke-test", unitUid: unit.uid, platform: "web",
+    receivedAt: serverTimestamp(), status: "sent", acknowledgedAt: null,
+  };
+  await expectDenied("unit writes an alert dated in the future", () =>
+    addDoc(collection(unitDb, "alerts"), { ...valid, writtenAt: Timestamp.fromMillis(Date.now() + 3600_000) }),
+  );
+  await expectDenied("unit writes an absurd ETA", () =>
+    addDoc(collection(unitDb, "alerts"), { ...valid, writtenAt: Timestamp.now(), etaMinutes: 99999999999999 }),
+  );
+  await expectDenied("hospital acknowledges in someone else's name", () =>
+    updateDoc(doc(edDb, "alerts", id), { status: "acknowledged", acknowledgedAt: serverTimestamp(), acknowledgedBy: "someone@else" }),
+  );
+
   await acknowledge(edDb, id, env("ED_EMAIL"));
   const acked = await waitFor("unit sees acknowledgement", async () => {
     const d = await getDoc(doc(unitDb, "alerts", id));
     return d.data()?.status === "acknowledged" ? d.data() : null;
   });
   console.log(`ok   unit sees "Acknowledged ${acked.acknowledgedAt.toDate().toISOString()}"`);
+  await expectDenied("hospital acknowledges a second time (would move the time)", () => acknowledge(edDb, id, env("ED_EMAIL")));
 
   await Promise.all([deleteApp(unit.app), deleteApp(ed.app)]);
   console.log("SMOKE PASS");

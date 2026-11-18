@@ -17,11 +17,16 @@ interface Phrase {
   canonical: string[];
 }
 
-const NUMBER = /^\d+(?:[.:]\d+)*$/;
-const TOKEN = /\d+(?:[.:]\d+)*|[a-z0-9]+/g;
+const NUMBER = /^[0-9]+(?:[.:][0-9]+)*$/;
+const TOKEN = /[0-9]+(?:[.:][0-9]+)*|[a-z0-9]+/g;
+
+/** NFKC folds fullwidth digits and letters to ASCII on both platforms, then lowercases. */
+function fold(text: string): string {
+  return text.normalize("NFKC").toLowerCase();
+}
 
 export function tokenize(text: string): string[] {
-  return text.toLowerCase().match(TOKEN) ?? [];
+  return fold(text).match(TOKEN) ?? [];
 }
 
 interface Token {
@@ -31,7 +36,7 @@ interface Token {
 }
 
 function tokenizeWithOffsets(text: string): Token[] {
-  return [...text.toLowerCase().matchAll(TOKEN)].map((m) => ({
+  return [...fold(text).matchAll(TOKEN)].map((m) => ({
     text: m[0],
     start: m.index ?? 0,
     end: (m.index ?? 0) + m[0].length,

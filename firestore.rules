@@ -22,8 +22,27 @@ service cloud.firestore {
         && d.receivedAt == request.time
         && d.inferenceSource in ['on_device', 'in_cloud', 'manual']
         && d.platform in ['web', 'ios']
-        && d.fields is map
-        && d.sourceText is string && d.sourceText.size() <= 4000;
+        && validFields(d.fields)
+        && d.sourceText is string && d.sourceText.size() <= 4000
+        // Written on the device clock: may be long before it reaches the server (that is the dead zone),
+        // never in the future beyond small clock skew.
+        && d.writtenAt is timestamp
+        && d.writtenAt <= request.time + duration.value(5, 'm')
+        && d.writtenAt >= request.time - duration.value(24, 'h')
+        && (d.etaMinutes == null || (d.etaMinutes is int && d.etaMinutes >= 0 && d.etaMinutes <= 600));
+    }
+    function shortText(v) {
+      return v is string && v.size() <= 500;
+    }
+    function validFields(f) {
+      return f is map
+        && f.keys().hasOnly(['eta', 'alert', 'ageSex', 'chiefComplaint', 'presentCondition',
+                             'vitalSigns', 'ecg', 'history', 'testsTreatment', 'trend'])
+        && f.keys().hasAll(['eta', 'alert', 'ageSex', 'chiefComplaint', 'presentCondition',
+                            'vitalSigns', 'ecg', 'history', 'testsTreatment', 'trend'])
+        && shortText(f.eta) && shortText(f.alert) && shortText(f.ageSex) && shortText(f.chiefComplaint)
+        && shortText(f.presentCondition) && shortText(f.vitalSigns) && shortText(f.ecg)
+        && shortText(f.history) && shortText(f.testsTreatment) && shortText(f.trend);
     }
 
     match /alerts/{alertId} {
@@ -31,8 +50,10 @@ service cloud.firestore {
       allow read: if isHospital() || (isUnit() && resource.data.unitUid == request.auth.uid);
       allow update: if isHospital()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acknowledgedAt', 'acknowledgedBy'])
+        && resource.data.status == 'sent'
         && request.resource.data.status == 'acknowledged'
-        && request.resource.data.acknowledgedAt == request.time;
+        && request.resource.data.acknowledgedAt == request.time
+        && request.resource.data.acknowledgedBy == email();
       allow delete: if false;
     }
   }

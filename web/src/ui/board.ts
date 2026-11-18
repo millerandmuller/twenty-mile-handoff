@@ -57,6 +57,16 @@ function alertCard(db: Firestore, user: User, alert: StoredAlert, isNew: boolean
   );
 }
 
+/** One malformed document must never blank the whole board. */
+function safeCard(db: Firestore, user: User, alert: StoredAlert, isNew: boolean): HTMLElement {
+  try {
+    return alertCard(db, user, alert, isNew);
+  } catch (err) {
+    console.error(`Alert ${alert.id} could not be shown.`, err);
+    return h("article", { class: "card broken" }, `An alert from unit ${String(alert.unitId)} could not be shown.`);
+  }
+}
+
 function tickCountdowns(root: HTMLElement): void {
   const now = new Date();
   for (const el of root.querySelectorAll<HTMLElement>(".countdown")) {
@@ -92,7 +102,7 @@ function startBoard(root: HTMLElement, user: User): void {
       if (alerts.length === 0) {
         list.replaceChildren(h("p", { class: "empty" }, "No incoming alerts."));
       } else {
-        list.replaceChildren(...alerts.map((a) => alertCard(db, user, a, !first && !known.has(a.id))));
+        list.replaceChildren(...alerts.map((a) => safeCard(db, user, a, !first && !known.has(a.id))));
       }
       alerts.forEach((a) => known.add(a.id));
       first = false;

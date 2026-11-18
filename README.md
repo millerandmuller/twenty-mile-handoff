@@ -42,7 +42,7 @@ The dead zone is working time. The model's task is short and structured: turn a 
 Both clients bundle the same files from [`shared/`](shared):
 
 - `alert-format.json`: the ten fields in protocol order
-- `prompts/alert-prompt.txt`: the prompt, under 500 tokens with a note
+- `prompts/alert-prompt.txt`: the prompt, about 520 tokens with a note and the answer (the cap is 1,500)
 - `check-rules.json`: synonyms (for example "pulse ox" and "pulse oximetry") and the listed terms the check watches
 - `check-tests.json`, `parse-tests.json`: test vectors that **both** implementations must pass
 - `scenarios/scenarios.json`: the three curated scenarios (stroke, trauma, STEMI)
@@ -58,7 +58,7 @@ Built on macOS 26.5 (Apple M4) with Xcode 26.2 and Node 25. On-device inference 
 ```bash
 cd web
 npm install
-npm test          # 23 tests: check, parser, prompt, time (shared vectors)
+npm test          # 43 tests: check, parser, prompt, time (shared vectors)
 npm run dev       # http://localhost:5173 (board), /compose.html (composer)
 ```
 

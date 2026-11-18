@@ -80,6 +80,54 @@
         "testsTreatment": "not stated",
         "trend": "no change en route"
       }
+    },
+    {
+      "name": "numbered lines and a fullwidth colon still parse",
+      "output": "1. ETA: 45 min\n2) ALERT： STEMI alert\n3. AGE AND SEX: 60s, male\n10. TREND: pain unchanged",
+      "fields": {
+        "eta": "45 min",
+        "alert": "STEMI alert",
+        "ageSex": "60s, male",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "not stated",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "pain unchanged"
+      }
+    },
+    {
+      "name": "an item repeated in two fields stays only in the later field; 'X not stated' items are dropped",
+      "output": "ETA: 45 min\nALERT: STEMI alert\nAGE AND SEX: 60s, male\nCHIEF COMPLAINT: chest pain\nPRESENT CONDITION: 40 min; 12-lead: STEMI; SBP 104, pulse 58, pulse ox 93%; aspirin given; pain unchanged; last known well not stated\nVITAL SIGNS: SBP 104; pulse 58; pulse ox 93%\nECG: 12-lead: STEMI\nRELEVANT HISTORY: not stated\nTESTS AND TREATMENT: aspirin given; oxygen given; IV in\nTREND: pain unchanged",
+      "fields": {
+        "eta": "45 min",
+        "alert": "STEMI alert",
+        "ageSex": "60s, male",
+        "chiefComplaint": "chest pain",
+        "presentCondition": "40 min",
+        "vitalSigns": "SBP 104; pulse 58; pulse ox 93%",
+        "ecg": "12-lead: STEMI",
+        "history": "not stated",
+        "testsTreatment": "aspirin given; oxygen given; IV in",
+        "trend": "pain unchanged"
+      }
+    },
+    {
+      "name": "duplicates across fields with comma lists, and a field emptied by de-duplication reads not stated",
+      "output": "ETA: 35 min\nALERT: Stroke alert\nAGE AND SEX: 70s female\nCHIEF COMPLAINT: facial droop R, arm drift R, speech slurred\nPRESENT CONDITION: LKW 14:10 per husband, glucose 112 mg/dL, SBP 178\nVITAL SIGNS: SBP 178; pulse ox 96%; GCS 14; glucose 112 mg/dL\nECG: no change en route\nRELEVANT HISTORY: not stated\nTESTS AND TREATMENT: 12-lead done\nTREND: no change en route",
+      "fields": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "SBP 178; pulse ox 96%; GCS 14; glucose 112 mg/dL",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "12-lead done",
+        "trend": "no change en route"
+      }
     }
   ]
 }

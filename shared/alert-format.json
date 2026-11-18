@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "reference": "Vermont Statewide EMS Protocols 2025, policy 8.3 (hospital report content), field order",
+  "reference": "Vermont Statewide EMS Protocols 2025, policy 8.3 (hospital report content)",
   "alertTypes": [
     { "key": "stroke", "label": "Stroke alert" },
     { "key": "stemi", "label": "STEMI alert" },

@@ -61,14 +61,42 @@ final class SharedVectorTests: XCTestCase {
         XCTAssertEqual(checker.canonicalize("facial droop R"), ["facial", "droop", "right"])
     }
 
-    func testEditHelpers() throws {
+    private struct EditCases: Decodable {
+        struct Remove: Decodable { let name: String; let value: String; let flagged: String; let expected: String }
+        struct Content: Decodable { let name: String; let fields: [String: String]; let hasContent: Bool }
+        let remove: [Remove]
+        let content: [Content]
+    }
+
+    private struct EtaCases: Decodable {
+        struct Case: Decodable { let eta: String; let minutes: Int? }
+        let cases: [Case]
+    }
+
+    func testEditVectors() throws {
         let (format, checker) = try load()
         let editor = AlertEditor(checker: checker, notStated: format.notStated)
-        XCTAssertEqual(editor.removeFlagged("SBP 210; pulse oximetry 96%; GCS 14", flaggedText: "210"), "pulse oximetry 96%; GCS 14")
-        XCTAssertEqual(editor.removeFlagged("SBP falling since scene, possible shock", flaggedText: "shock"), "SBP falling since scene")
-        XCTAssertEqual(editor.removeFlagged("aspirin given; IV in", flaggedText: "intravenous"), "aspirin given")
-        XCTAssertEqual(editor.removeFlagged("anterior STEMI", flaggedText: "anterior"), "not stated")
+        let cases = try JSONDecoder().decode(EditCases.self, from: data("edit-tests.json"))
+        XCTAssertGreaterThan(cases.remove.count, 0)
+        for c in cases.remove {
+            XCTAssertEqual(editor.removeFlagged(c.value, flaggedText: c.flagged), c.expected, c.name)
+        }
+        for c in cases.content {
+            XCTAssertEqual(format.hasContent(c.fields), c.hasContent, c.name)
+        }
+    }
 
+    func testEtaVectors() throws {
+        let cases = try JSONDecoder().decode(EtaCases.self, from: data("eta-tests.json")).cases
+        XCTAssertGreaterThan(cases.count, 0)
+        for c in cases {
+            XCTAssertEqual(AlertTime.etaMinutes(from: c.eta), c.minutes, c.eta)
+        }
+    }
+
+    func testMarkUsedWords() throws {
+        let (format, checker) = try load()
+        let editor = AlertEditor(checker: checker, notStated: format.notStated)
         var fields = format.emptyFields()
         fields["vitalSigns"] = "pulse oximetry 96%; GCS 14"
         let words = editor.markUsedWords("pulse ox 96%, glucose 112", usedTokens: checker.usedSourceTokens(fields))
@@ -89,8 +117,4 @@ final class SharedVectorTests: XCTestCase {
         }
     }
 
-    func testEta() {
-        XCTAssertEqual(AlertTime.etaMinutes(from: "35 min"), 35)
-        XCTAssertNil(AlertTime.etaMinutes(from: "not stated"))
-    }
 }

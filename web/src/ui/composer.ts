@@ -4,7 +4,17 @@ import type { User } from "firebase/auth";
 import scenarios from "../../../shared/scenarios/scenarios.json";
 import { checkAlert, sourceText, usedSourceTokens, type Flag } from "../core/check";
 import { markUsedWords, removeFlagged } from "../core/edit";
-import { ALERT_TYPES, FIELDS, NOT_STATED, alertTypeLabel, emptyFields, type AlertFields, type FieldKey } from "../core/format";
+import {
+  ALERT_TYPES,
+  FIELDS,
+  FORMAT_REFERENCE,
+  NOT_STATED,
+  alertTypeLabel,
+  emptyFields,
+  hasContent,
+  type AlertFields,
+  type FieldKey,
+} from "../core/format";
 import { parseAlertOutput } from "../core/parse";
 import { buildPrompt, noteTooLong } from "../core/prompt";
 import { etaMinutesFrom } from "../core/time";
@@ -25,6 +35,26 @@ interface Draft {
 }
 
 const flagId = (f: Flag) => `${f.field}:${f.kind}:${f.text}`;
+
+/** A model that does not answer is treated as unavailable; the medic is never left waiting. */
+const WRITE_TIMEOUT_MS = 30_000;
+const NO_USABLE_ALERT = "The model returned no usable alert. Type it in the fields; it will be sent as typed.";
+
+function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`No answer within ${ms / 1000} s`)), ms);
+    work.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(timer);
+        reject(e);
+      },
+    );
+  });
+}
 
 function unresolvedFlags(d: Draft): Flag[] {
   if (d.source === "manual") return [];
@@ -157,12 +187,17 @@ function startComposer(root: HTMLElement, user: User): void {
         h("p", {}, "No on-device model is available. Use the cloud for this alert? No name or birth date is collected."),
         h("div", { class: "row" }, yes, no),
       );
+      let answered = false;
       const done = (v: boolean) => {
+        if (answered) return;
+        answered = true;
         consent.close();
         resolve(v);
       };
       yes.addEventListener("click", () => done(true));
       no.addEventListener("click", () => done(false));
+      // Escape closes a <dialog> with a "cancel" event: treat it as "Type it myself".
+      consent.addEventListener("cancel", () => done(false), { once: true });
       consent.showModal();
     });
 
@@ -173,7 +208,9 @@ function startComposer(root: HTMLElement, user: User): void {
   };
 
   const startReview = (text: string, source: AlertSource) => {
-    draft = { alertType, note: note.value, fields: parseAlertOutput(text), source, confirmed: new Set() };
+    const fields = parseAlertOutput(text);
+    if (!hasContent(fields)) return startManual(NO_USABLE_ALERT);
+    draft = { alertType, note: note.value, fields, source, confirmed: new Set() };
     renderReview("");
   };
 
@@ -184,27 +221,30 @@ function startComposer(root: HTMLElement, user: User): void {
     if (noteTooLong(text)) return void (composeError.textContent = "Shorten the note.");
     const prompt = buildPrompt(alertType, text);
     writeBtn.disabled = true;
+    note.readOnly = true; // the check compares against exactly what the model saw
     writeBtn.textContent = "Writing on device";
     try {
       if (deviceState === "available") {
         try {
-          const out = await writer.write(prompt, false);
+          const out = await withTimeout(writer.write(prompt, false), WRITE_TIMEOUT_MS);
           return startReview(out.text, out.source);
         } catch (err) {
           console.warn("On-device inference failed.", err);
+          modelLine.textContent = "The on-device model did not answer for this alert";
         }
       }
       if (!cloudPolicy) return startManual("Cloud fallback off by policy. Type the alert in the fields; it will be sent as typed.");
       if (!online) return startManual("Type the alert in the fields; it will be sent as typed.");
       if (!(await askConsent())) return startManual("Type the alert in the fields; it will be sent as typed.");
       writeBtn.textContent = "Writing in the cloud";
-      const out = await writer.write(prompt, true);
+      const out = await withTimeout(writer.write(prompt, true), WRITE_TIMEOUT_MS);
       startReview(out.text, out.source);
     } catch (err) {
       console.error("Alert writing failed.", err);
       startManual("The alert could not be written. Type it in the fields; it will be sent as typed.");
     } finally {
       writeBtn.disabled = false;
+      note.readOnly = false;
       writeBtn.textContent = "Write alert";
     }
   });
@@ -217,8 +257,10 @@ function startComposer(root: HTMLElement, user: User): void {
     const flagsPanel = h("div", { class: "flags", "aria-live": "polite" });
     const confirmBtn = h("button", { type: "button", class: "primary" }, "Confirm and send");
 
+    let focused: FieldKey | null = null;
     const refreshChecks = () => {
-      const used = usedSourceTokens(d.fields);
+      // With a field focused, only that field's words are marked in the note.
+      const used = usedSourceTokens(focused ? { ...emptyFields(), [focused]: d.fields[focused] } : d.fields);
       notePanel.replaceChildren(
         h("h3", {}, "What you said"),
         h("p", { class: "source" }, ...markUsedWords(d.note || "(nothing typed)", used).map((w) => (w.used ? h("mark", {}, w.text) : w.text))),
@@ -226,7 +268,7 @@ function startComposer(root: HTMLElement, user: User): void {
       const flags = unresolvedFlags(d);
       for (const [key, input] of inputs) input.classList.toggle("flagged", flags.some((f) => f.field === key));
       flagsPanel.replaceChildren(...flags.map((f) => flagRow(f)));
-      confirmBtn.disabled = flags.length > 0;
+      confirmBtn.disabled = flags.length > 0 || !hasContent(d.fields);
     };
 
     const flagRow = (f: Flag): HTMLElement => {
@@ -254,11 +296,21 @@ function startComposer(root: HTMLElement, user: User): void {
         d.fields[f.key] = input.value.trim() === "" ? NOT_STATED : input.value;
         refreshChecks();
       });
+      input.addEventListener("focus", () => {
+        focused = f.key;
+        refreshChecks();
+      });
+      input.addEventListener("blur", () => {
+        focused = null;
+        refreshChecks();
+      });
       inputs.set(f.key, input);
       return h("label", { class: "field" }, h("span", {}, f.label), input);
     });
 
     confirmBtn.addEventListener("click", () => {
+      if (draft !== d || unresolvedFlags(d).length > 0 || !hasContent(d.fields)) return; // re-entry guard
+      draft = null;
       saveAlert(db, {
         alertType: d.alertType,
         fields: d.fields,
@@ -270,7 +322,6 @@ function startComposer(root: HTMLElement, user: User): void {
         unitUid: user.uid,
         platform: "web",
       });
-      draft = null;
       note.value = "";
       review.hidden = true;
       review.replaceChildren();
@@ -287,6 +338,7 @@ function startComposer(root: HTMLElement, user: User): void {
     review.replaceChildren(
       ...parts,
       h("div", { class: "split" }, notePanel, h("div", { class: "alert-edit" }, ...fieldRows)),
+      h("p", { class: "reference" }, `Field order: ${FORMAT_REFERENCE}.`),
       flagsPanel,
       h("div", { class: "row" }, confirmBtn, discard),
     );

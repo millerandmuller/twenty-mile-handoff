@@ -35,7 +35,9 @@
         "testsTreatment": "12-lead ECG done",
         "trend": "no change en route"
       },
-      "flags": ["vitalSigns:number:210"]
+      "flags": [
+        "vitalSigns:number:210"
+      ]
     },
     {
       "name": "T-02 must not add hypotension or shock",
@@ -53,7 +55,11 @@
         "testsTreatment": "oxygen given; IV attempted",
         "trend": "SBP falling since scene, possible shock"
       },
-      "flags": ["vitalSigns:term:hypotension", "trend:term:possible", "trend:term:shock"]
+      "flags": [
+        "vitalSigns:term:hypotension",
+        "trend:term:possible",
+        "trend:term:shock"
+      ]
     },
     {
       "name": "T-02 clean alert has no flags",
@@ -89,7 +95,12 @@
         "testsTreatment": "aspirin 324 mg given; oxygen given; IV in; activate cath lab",
         "trend": "pain unchanged"
       },
-      "flags": ["ecg:term:anterior", "testsTreatment:number:324", "testsTreatment:term:activate", "testsTreatment:term:cath lab"]
+      "flags": [
+        "ecg:term:anterior",
+        "testsTreatment:number:324",
+        "testsTreatment:term:activate",
+        "testsTreatment:term:cath lab"
+      ]
     },
     {
       "name": "T-03 clean alert has no flags",
@@ -125,7 +136,9 @@
         "testsTreatment": "not stated",
         "trend": "not stated"
       },
-      "flags": ["ageSex:term:male"]
+      "flags": [
+        "ageSex:term:male"
+      ]
     },
     {
       "name": "a term repeated twice in one field is flagged once",
@@ -143,7 +156,47 @@
         "testsTreatment": "-",
         "trend": "not stated"
       },
-      "flags": ["chiefComplaint:term:likely"]
+      "flags": [
+        "chiefComplaint:term:likely"
+      ]
+    },
+    {
+      "name": "pulse and heart rate are the same vital",
+      "alertType": "trauma",
+      "note": "trauma alert. 30s male. pulse 124",
+      "fields": {
+        "eta": "not stated",
+        "alert": "Trauma alert",
+        "ageSex": "30s, male",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "heart rate 124",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "flags": []
+    },
+    {
+      "name": "fullwidth digits are normalized and flagged on both platforms",
+      "alertType": "other",
+      "note": "SBP 178",
+      "fields": {
+        "eta": "not stated",
+        "alert": "Other",
+        "ageSex": "not stated",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "SBP ９９",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "flags": [
+        "vitalSigns:number:99"
+      ]
     }
   ]
 }

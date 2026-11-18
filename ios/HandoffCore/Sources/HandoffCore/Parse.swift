@@ -16,36 +16,80 @@ public struct AlertParser: Sendable {
 
     /// Strips list markers and markdown emphasis the model may add around a line.
     private static func clean(_ line: String) -> String {
-        var s = Substring(line)
+        var s = Substring(line.replacingOccurrences(of: "\u{FF1A}", with: ":")) // fullwidth colon
         while let c = s.first, c.isWhitespace || ">*-•".contains(c) { s = s.dropFirst() }
-        return String(s).replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "__", with: "")
+        var out = String(s)
+        // "1. ETA:" or "2) ALERT:"
+        if let r = out.range(of: #"^[0-9]+[.)]\s*"#, options: .regularExpression) { out.removeSubrange(r) }
+        return out.replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "__", with: "")
             .trimmingCharacters(in: .whitespaces)
     }
 
     public func parse(_ output: String) -> AlertFields {
-        var fields = format.emptyFields()
-        var seen = Set<String>()
-        for raw in output.components(separatedBy: .newlines) {
-            let line = AlertParser.clean(raw)
-            guard let colon = line.firstIndex(of: ":"), colon != line.startIndex else { continue }
-            let label = line[..<colon].split(whereSeparator: \.isWhitespace).joined(separator: " ").uppercased()
-            let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
-            guard let key = labelToKey[label], !seen.contains(key) else { continue }
-            seen.insert(key)
-            fields[key] = dropNotStatedItems(value)
+        var raw: [String: String] = [:]
+        for line in output.components(separatedBy: .newlines) {
+            let cleaned = AlertParser.clean(line)
+            guard let colon = cleaned.firstIndex(of: ":"), colon != cleaned.startIndex else { continue }
+            let label = cleaned[..<colon].split(whereSeparator: \.isWhitespace).joined(separator: " ").uppercased()
+            let value = cleaned[cleaned.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+            guard let key = labelToKey[label], raw[key] == nil else { continue } // first value wins
+            raw[key] = value
         }
-        return fields
+        return tidy(raw)
     }
 
-    /// Drops "not stated" list items the model appends to a field that has a value
-    /// ("LKW 14:10; not stated" becomes "LKW 14:10"). Untouched if nothing is dropped.
-    private func dropNotStatedItems(_ value: String) -> String {
-        if checker.isNotStated(value) { return format.notStated }
+    private struct FieldItems {
+        let separator: String
+        var items: [String]
+    }
+
+    /// A list item that says nothing: "not stated", or a label followed by it ("last known well not stated").
+    private func saysNothing(_ item: String) -> Bool {
+        if checker.isNotStated(item) { return true }
+        let tokens = checker.canonicalize(item)
+        return tokens.count >= 2 && tokens[tokens.count - 2] == "not" && tokens[tokens.count - 1] == "stated"
+    }
+
+    private func splitItems(_ value: String) -> FieldItems {
         let separator = value.contains(";") ? ";" : ","
         let items = value.components(separatedBy: separator)
-        let kept = items.filter { !checker.isNotStated($0) }
-        if kept.count == items.count { return value }
-        if kept.isEmpty { return format.notStated }
-        return kept.map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: separator == ";" ? "; " : ", ")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        return FieldItems(separator: separator, items: items)
+    }
+
+    private func itemKey(_ item: String) -> String {
+        checker.canonicalize(item).joined(separator: " ")
+    }
+
+    /// Mirrors tidy() in web/src/core/parse.ts: drops items that say nothing, and keeps a fact
+    /// repeated in two fields only in the later one. Only removes; never adds or rewords.
+    private func tidy(_ raw: [String: String]) -> AlertFields {
+        var fields = format.emptyFields()
+        var split: [String: FieldItems] = [:]
+        for f in format.fields {
+            guard let value = raw[f.key] else { continue }
+            var parts = splitItems(value)
+            parts.items = parts.items.filter { !saysNothing($0) }
+            split[f.key] = parts
+        }
+        for (index, f) in format.fields.enumerated() {
+            guard let own = split[f.key] else { continue }
+            var later = Set<String>()
+            for g in format.fields.dropFirst(index + 1) {
+                for item in split[g.key]?.items ?? [] {
+                    later.insert(itemKey(item))
+                    for sub in item.components(separatedBy: ",") { later.insert(itemKey(sub)) }
+                }
+            }
+            let repeated: (String) -> Bool = { item in
+                later.contains(self.itemKey(item)) || item.components(separatedBy: ",").allSatisfy {
+                    $0.trimmingCharacters(in: .whitespaces).isEmpty || later.contains(self.itemKey($0))
+                }
+            }
+            let kept = own.items.filter { !repeated($0) }
+            fields[f.key] = kept.isEmpty ? format.notStated : kept.joined(separator: own.separator == ";" ? "; " : ", ")
+        }
+        return fields
     }
 }

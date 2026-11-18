@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrivalAt, countdownText, etaMinutesFrom, minutesWithoutSignal } from "./time";
+import { arrivalAt, countdownText, minutesWithoutSignal } from "./time";
 
 describe("time", () => {
   const written = new Date("2026-11-18T14:21:00Z");
@@ -9,9 +9,10 @@ describe("time", () => {
     expect(countdownText(arrival, new Date("2026-11-18T15:00:00Z"))).toBe("Arrival time reached");
     expect(countdownText(arrivalAt(written, null), written)).toBe("ETA not stated");
   });
-  it("reads the ETA number", () => {
-    expect(etaMinutesFrom("35 min")).toBe(35);
-    expect(etaMinutesFrom("not stated")).toBeNull();
+  it("ignores unusable ETAs and dates on the board", () => {
+    expect(arrivalAt(written, 99999999999999)).toBeNull();
+    expect(arrivalAt(written, "abc")).toBeNull();
+    expect(arrivalAt(new Date(NaN), 35)).toBeNull();
   });
   it("measures the dead-zone delay", () => {
     expect(minutesWithoutSignal(written, new Date("2026-11-18T14:29:10Z"))).toBe(8);

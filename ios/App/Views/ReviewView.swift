@@ -6,6 +6,7 @@ import SwiftUI
 struct ReviewView: View {
     @Environment(AppModel.self) private var app
     @Bindable var composer: ComposerModel
+    @FocusState private var focused: String?
 
     var body: some View {
         NavigationStack {
@@ -26,13 +27,16 @@ struct ReviewView: View {
                         ForEach(composer.kit.format.fields) { f in
                             fieldRow(f, draft: draft, flagged: flags.contains { $0.field == f.key })
                         }
+                        Text("Field order: \(composer.kit.format.reference).")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                         Button {
                             composer.send(store: app.store, unitId: app.session.unitId, unitUid: app.session.uid ?? "")
                         } label: {
                             Text("Confirm and send").font(.title3.bold()).frame(maxWidth: .infinity, minHeight: 60)
                         }
                         .buttonStyle(.borderedProminent)
-                        .disabled(!flags.isEmpty)
+                        .disabled(!composer.canSend(draft))
                     }
                     .padding(16)
                 }
@@ -50,7 +54,7 @@ struct ReviewView: View {
     private func saidPanel(_ draft: Draft) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("What you said").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-            Text(highlighted(composer.noteWords(draft)))
+            Text(highlighted(composer.noteWords(draft, focused: focused)))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
                 .background(.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
@@ -92,6 +96,7 @@ struct ReviewView: View {
         return VStack(alignment: .leading, spacing: 4) {
             Text(f.label).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             TextField("Not stated", text: text, axis: .vertical)
+                .focused($focused, equals: f.key)
                 .padding(10)
                 .overlay(RoundedRectangle(cornerRadius: 10).stroke(flagged ? Color.red : Color.secondary.opacity(0.4), lineWidth: flagged ? 2 : 1))
         }

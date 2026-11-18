@@ -40,3 +40,8 @@ export function emptyFields(): AlertFields {
   for (const f of FIELDS) fields[f.key] = NOT_STATED;
   return fields;
 }
+
+/** True when the alert says anything beyond its type: a draft with only "not stated" cannot be sent. */
+export function hasContent(fields: AlertFields): boolean {
+  return FIELDS.some((f) => f.key !== "alert" && fields[f.key] !== NOT_STATED);
+}

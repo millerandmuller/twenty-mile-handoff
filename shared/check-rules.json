@@ -2,34 +2,209 @@
   "version": 1,
   "about": "Rule set for the check 'only what she said'. Both clients implement it from this file and pass shared/check-tests.json. Every number in the alert and every listed term must appear in the note. Matching runs after both texts are normalized with the synonyms below.",
   "synonyms": {
-    "right": ["r", "rt"],
-    "left": ["l", "lt"],
-    "pulse oximetry": ["pulse ox", "spo2", "sp02", "o2 sat", "sat"],
-    "last known well": ["lkw"],
-    "blood glucose": ["glucose", "bgl", "cbg", "bg"],
-    "12-lead ecg": ["12-lead", "12 lead", "12 lead ecg", "12-lead ekg", "12 lead ekg"],
-    "ecg": ["ekg"],
-    "intravenous": ["iv"],
-    "systolic blood pressure": ["sbp"],
-    "blood pressure": ["bp"],
-    "glasgow coma scale": ["gcs"],
-    "heart rate": ["hr"],
-    "respiratory rate": ["rr"],
-    "minutes": ["min", "mins", "minute"],
-    "positive": ["pos", "+"],
-    "negative": ["neg"],
-    "cincinnati stroke scale": ["cincinnati", "cpss", "cincinnati prehospital stroke scale"],
-    "oxygen": ["o2"],
-    "female": ["f", "woman"],
-    "male": ["m", "man"]
+    "right": [
+      "r",
+      "rt"
+    ],
+    "left": [
+      "l",
+      "lt"
+    ],
+    "pulse oximetry": [
+      "pulse ox",
+      "spo2",
+      "sp02",
+      "o2 sat"
+    ],
+    "last known well": [
+      "lkw"
+    ],
+    "blood glucose": [
+      "glucose",
+      "bgl",
+      "cbg",
+      "bg"
+    ],
+    "12-lead ecg": [
+      "12-lead",
+      "12 lead",
+      "12 lead ecg",
+      "12-lead ekg",
+      "12 lead ekg"
+    ],
+    "ecg": [
+      "ekg"
+    ],
+    "intravenous": [
+      "iv"
+    ],
+    "systolic blood pressure": [
+      "sbp"
+    ],
+    "blood pressure": [
+      "bp"
+    ],
+    "glasgow coma scale": [
+      "gcs"
+    ],
+    "heart rate": [
+      "hr",
+      "pulse",
+      "pulse rate"
+    ],
+    "respiratory rate": [
+      "rr"
+    ],
+    "minutes": [
+      "min",
+      "mins",
+      "minute"
+    ],
+    "positive": [
+      "pos",
+      "+"
+    ],
+    "negative": [
+      "neg"
+    ],
+    "cincinnati stroke scale": [
+      "cincinnati",
+      "cpss",
+      "cincinnati prehospital stroke scale"
+    ],
+    "oxygen": [
+      "o2"
+    ],
+    "female": [
+      "f",
+      "woman"
+    ],
+    "male": [
+      "m",
+      "man"
+    ]
   },
   "terms": [
-    "aspirin", "nitroglycerin", "heparin", "epinephrine", "naloxone", "amiodarone", "adenosine", "atropine", "albuterol", "fentanyl", "morphine", "ondansetron", "tpa", "alteplase", "tenecteplase", "antibiotic", "fluids", "saline", "blood", "tourniquet", "splint", "c-collar", "intubated", "oxygen", "intravenous", "io", "cpr", "defibrillated", "cardioverted", "paced",
-    "stemi", "nstemi", "stroke", "sepsis", "trauma", "hypotension", "hypertension", "hypoxia", "tachycardia", "bradycardia", "shock", "infarct", "infarction", "ischemia", "hemorrhage", "bleed", "fracture", "pneumothorax", "arrest", "seizure", "syncope", "unresponsive", "intoxicated", "anterior", "inferior", "lateral", "posterior", "septal", "cath lab", "activation", "lvo", "large vessel occlusion",
-    "facial droop", "arm drift", "slurred", "aphasia", "weakness", "numbness", "chest pain", "shortness of breath", "ejected", "rollover", "deformity", "chest", "femur", "head", "abdomen", "pelvis",
-    "right", "left", "positive", "negative", "female", "male",
-    "systolic blood pressure", "blood pressure", "glasgow coma scale", "pulse oximetry", "blood glucose", "heart rate", "respiratory rate", "pulse", "temperature", "12-lead ecg", "ecg", "last known well",
-    "severe", "critical", "unstable", "stable", "likely", "probable", "possible", "suspected", "consistent with", "concerning", "recommend", "prepare", "activate", "priority", "level 1", "level i", "high risk"
+    "aspirin",
+    "nitroglycerin",
+    "heparin",
+    "epinephrine",
+    "naloxone",
+    "amiodarone",
+    "adenosine",
+    "atropine",
+    "albuterol",
+    "fentanyl",
+    "morphine",
+    "ondansetron",
+    "tpa",
+    "alteplase",
+    "tenecteplase",
+    "antibiotic",
+    "fluids",
+    "saline",
+    "blood",
+    "tourniquet",
+    "splint",
+    "c-collar",
+    "intubated",
+    "oxygen",
+    "intravenous",
+    "io",
+    "cpr",
+    "defibrillated",
+    "cardioverted",
+    "paced",
+    "stemi",
+    "nstemi",
+    "stroke",
+    "sepsis",
+    "trauma",
+    "hypotension",
+    "hypertension",
+    "hypoxia",
+    "tachycardia",
+    "bradycardia",
+    "shock",
+    "infarct",
+    "infarction",
+    "ischemia",
+    "hemorrhage",
+    "bleed",
+    "fracture",
+    "pneumothorax",
+    "arrest",
+    "seizure",
+    "syncope",
+    "unresponsive",
+    "intoxicated",
+    "anterior",
+    "inferior",
+    "lateral",
+    "posterior",
+    "septal",
+    "cath lab",
+    "activation",
+    "lvo",
+    "large vessel occlusion",
+    "facial droop",
+    "arm drift",
+    "slurred",
+    "aphasia",
+    "weakness",
+    "numbness",
+    "chest pain",
+    "shortness of breath",
+    "ejected",
+    "rollover",
+    "deformity",
+    "chest",
+    "femur",
+    "head",
+    "abdomen",
+    "pelvis",
+    "right",
+    "left",
+    "positive",
+    "negative",
+    "female",
+    "male",
+    "systolic blood pressure",
+    "blood pressure",
+    "glasgow coma scale",
+    "pulse oximetry",
+    "blood glucose",
+    "heart rate",
+    "respiratory rate",
+    "temperature",
+    "12-lead ecg",
+    "ecg",
+    "last known well",
+    "severe",
+    "critical",
+    "unstable",
+    "stable",
+    "likely",
+    "probable",
+    "possible",
+    "suspected",
+    "consistent with",
+    "concerning",
+    "recommend",
+    "prepare",
+    "activate",
+    "priority",
+    "level 1",
+    "level i",
+    "high risk"
   ],
-  "notStatedValues": ["not stated", "none", "n/a", "na", "unknown", "-", ""]
+  "notStatedValues": [
+    "not stated",
+    "none",
+    "n/a",
+    "na",
+    "unknown",
+    "-",
+    ""
+  ]
 }

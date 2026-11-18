@@ -1,0 +1,14 @@
+{
+  "about": "Shared vectors for reading the ETA the medic stated, in minutes. Values outside 0 to 600 read as not stated (null).",
+  "cases": [
+    { "eta": "35 min", "minutes": 35 },
+    { "eta": "45", "minutes": 45 },
+    { "eta": "1 hour 30 min", "minutes": 90 },
+    { "eta": "1h 15m", "minutes": 75 },
+    { "eta": "2 hours", "minutes": 120 },
+    { "eta": "not stated", "minutes": null },
+    { "eta": "half an hour", "minutes": null },
+    { "eta": "99999999999999 min", "minutes": null },
+    { "eta": "0 min", "minutes": 0 }
+  ]
+}

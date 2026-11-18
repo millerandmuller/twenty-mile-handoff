@@ -73,6 +73,7 @@ struct ComposerView: View {
         VStack(alignment: .leading, spacing: 8) {
             ZStack(alignment: .topLeading) {
                 TextEditor(text: $composer.note)
+                    .disabled(composer.writing) // the check compares against exactly what the model saw
                     .frame(minHeight: 150)
                     .padding(6)
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(.secondary.opacity(0.5)))
@@ -145,7 +146,7 @@ struct StatusHeader: View {
                     .animation(.default, value: app.store.queued)
                     .accessibilityLabel("Queued alerts: \(app.store.queued)")
             }
-            Text(composer.deviceState.text).foregroundStyle(.secondary)
+            Text(composer.deviceNote.isEmpty ? composer.deviceState.text : composer.deviceNote).foregroundStyle(.secondary)
             Text(app.policy.cloudFallbackEnabled ? "Cloud fallback asks first" : "Cloud fallback off by policy")
                 .foregroundStyle(.secondary)
         }

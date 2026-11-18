@@ -197,6 +197,44 @@
       "flags": [
         "vitalSigns:number:99"
       ]
+    },
+    {
+      "name": "a trend that contradicts the note is flagged",
+      "alertType": "trauma",
+      "note": "trauma alert. 30s male. SBP 88. SBP falling since scene. ETA 50 min",
+      "fields": {
+        "eta": "not stated",
+        "alert": "Trauma alert",
+        "ageSex": "not stated",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "not stated",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "unchanged"
+      },
+      "flags": [
+        "trend:term:unchanged"
+      ]
+    },
+    {
+      "name": "'no change' and 'unchanged' are the same trend",
+      "alertType": "stroke",
+      "note": "stroke alert. no change en route",
+      "fields": {
+        "eta": "not stated",
+        "alert": "Stroke alert",
+        "ageSex": "not stated",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "not stated",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "unchanged en route"
+      },
+      "flags": []
     }
   ]
 }

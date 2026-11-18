@@ -222,7 +222,7 @@ function startComposer(root: HTMLElement, user: User): void {
     const prompt = buildPrompt(alertType, text);
     writeBtn.disabled = true;
     note.readOnly = true; // the check compares against exactly what the model saw
-    writeBtn.textContent = "Writing on device";
+    writeBtn.textContent = deviceState === "available" ? "Writing on device" : "Writing";
     try {
       if (deviceState === "available") {
         try {

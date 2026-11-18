@@ -82,6 +82,11 @@
     "male": [
       "m",
       "man"
+    ],
+    "unchanged": [
+      "no change",
+      "no changes",
+      "not changed"
     ]
   },
   "terms": [
@@ -196,7 +201,17 @@
     "priority",
     "level 1",
     "level i",
-    "high risk"
+    "high risk",
+    "unchanged",
+    "improved",
+    "improving",
+    "worse",
+    "worsening",
+    "falling",
+    "rising",
+    "resolved",
+    "better",
+    "deteriorating"
   ],
   "notStatedValues": [
     "not stated",

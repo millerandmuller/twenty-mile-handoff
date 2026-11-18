@@ -19,6 +19,9 @@ struct ComposerView: View {
                     if !composer.error.isEmpty {
                         Text(composer.error).foregroundStyle(.red)
                     }
+                    if !app.store.rejection.isEmpty {
+                        Text(app.store.rejection).foregroundStyle(.red)
+                    }
                     SentList()
                 }
                 .padding(16)

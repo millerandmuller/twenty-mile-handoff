@@ -19,6 +19,8 @@ struct UnitAlert: Identifiable, Equatable {
 @Observable
 final class AlertStore {
     private(set) var alerts: [UnitAlert] = []
+    /// Set when the server refuses a write, which may happen long after, once the signal returns.
+    var rejection = ""
     var queued: Int { alerts.filter(\.pending).count }
 
     private let collection: String
@@ -90,8 +92,12 @@ final class AlertStore {
             "status": "sent",
             "acknowledgedAt": NSNull(),
         ]
-        Firestore.firestore().collection(collection).addDocument(data: data) { error in
-            if let error { print("Alert write rejected by the server: \(error)") }
+        Firestore.firestore().collection(collection).addDocument(data: data) { [weak self] error in
+            guard let error else { return }
+            print("Alert write rejected by the server: \(error)")
+            MainActor.assumeIsolated {
+                self?.rejection = "An alert was not accepted by the server and was not sent. Write it again."
+            }
         }
     }
 }

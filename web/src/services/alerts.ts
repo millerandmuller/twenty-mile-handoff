@@ -43,7 +43,8 @@ export interface StoredAlert extends NewAlert {
 
 const COLLECTION = aiConfig.collection;
 
-export function saveAlert(db: Firestore, alert: NewAlert): void {
+/** onRejected fires if the server refuses the write (it may be long after, once the signal returns). */
+export function saveAlert(db: Firestore, alert: NewAlert, onRejected: (err: Error) => void = () => undefined): void {
   // Not awaited on purpose: offline, the promise resolves only after the server confirms.
   addDoc(collection(db, COLLECTION), {
     ...alert,
@@ -51,7 +52,10 @@ export function saveAlert(db: Firestore, alert: NewAlert): void {
     receivedAt: serverTimestamp(),
     status: "sent",
     acknowledgedAt: null,
-  }).catch((err) => console.error("Alert write rejected by the server.", err));
+  }).catch((err) => {
+    console.error("Alert write rejected by the server.", err);
+    onRejected(err);
+  });
 }
 
 function toDate(value: unknown): Date | null {

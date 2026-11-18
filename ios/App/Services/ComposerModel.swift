@@ -104,16 +104,18 @@ final class ComposerModel {
 
     struct TimeoutError: Error {}
 
+    /// Resumes with whichever comes first, the answer or the timeout. Does not wait for the
+    /// model call to honour cancellation (a task group would).
     private nonisolated func withTimeout<T: Sendable>(_ work: @escaping @Sendable () async throws -> T) async throws -> T {
-        try await withThrowingTaskGroup(of: T.self) { group in
-            group.addTask { try await work() }
-            group.addTask {
-                try await Task.sleep(for: ComposerModel.writeTimeout)
-                throw TimeoutError()
+        let gate = OnceGate<T>()
+        return try await withCheckedThrowingContinuation { continuation in
+            gate.set(continuation)
+            let worker = Task { gate.finish(with: await Result(catching: work)) }
+            Task {
+                try? await Task.sleep(for: ComposerModel.writeTimeout)
+                worker.cancel()
+                gate.finish(with: .failure(TimeoutError()))
             }
-            defer { group.cancelAll() }
-            guard let first = try await group.next() else { throw TimeoutError() }
-            return first
         }
     }
 
@@ -141,8 +143,12 @@ final class ComposerModel {
         draft?.confirmed.insert(flag.id)
     }
 
+    /// The rules cap each field at 500 characters (bytes); the input stays safely below.
+    static let maxFieldCharacters = 450
+
     func setField(_ key: String, _ value: String) {
-        draft?.fields[key] = value.trimmingCharacters(in: .whitespaces).isEmpty ? kit.format.notStated : value
+        let capped = String(value.prefix(Self.maxFieldCharacters))
+        draft?.fields[key] = capped.trimmingCharacters(in: .whitespaces).isEmpty ? kit.format.notStated : capped
     }
 
     /// With a field focused, only that field's words are marked in the note.
@@ -167,5 +173,38 @@ final class ComposerModel {
 
     func discard() {
         draft = nil
+    }
+}
+
+/// Resumes a continuation exactly once, from whichever side finishes first.
+final class OnceGate<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<T, Error>?
+    private var pending: Result<T, Error>?
+
+    func set(_ c: CheckedContinuation<T, Error>) {
+        lock.lock()
+        if let pending { lock.unlock(); c.resume(with: pending); return }
+        continuation = c
+        lock.unlock()
+    }
+
+    func finish(with result: Result<T, Error>) {
+        lock.lock()
+        guard let c = continuation else {
+            if pending == nil { pending = result }
+            lock.unlock()
+            return
+        }
+        continuation = nil
+        pending = result // later calls become no-ops
+        lock.unlock()
+        c.resume(with: result)
+    }
+}
+
+private extension Result where Failure == Error {
+    init(catching body: () async throws -> Success) async {
+        do { self = .success(try await body()) } catch { self = .failure(error) }
     }
 }

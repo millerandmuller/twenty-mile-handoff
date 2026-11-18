@@ -75,6 +75,11 @@ public struct AlertParser: Sendable {
         }
         for (index, f) in format.fields.enumerated() {
             guard let own = split[f.key] else { continue }
+            // The ETA and the alert type are never removed as repeats: they anchor the card.
+            if f.key == "eta" || f.key == "alert" {
+                fields[f.key] = own.items.isEmpty ? format.notStated : own.items.joined(separator: own.separator == ";" ? "; " : ", ")
+                continue
+            }
             var later = Set<String>()
             for g in format.fields.dropFirst(index + 1) {
                 for item in split[g.key]?.items ?? [] {

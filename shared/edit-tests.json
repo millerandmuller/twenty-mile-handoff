@@ -1,17 +1,113 @@
 {
   "about": "Shared vectors for Remove (removeFlagged) and the blank-alert guard. Both clients must pass them.",
   "remove": [
-    { "name": "semicolon item holding only the flagged number goes", "value": "SBP 210; pulse oximetry 96%; GCS 14", "flagged": "210", "expected": "pulse oximetry 96%; GCS 14" },
-    { "name": "comma item holding a flagged term goes", "value": "SBP falling since scene, possible shock", "flagged": "shock", "expected": "SBP falling since scene" },
-    { "name": "flagged term matched through synonyms", "value": "aspirin given; IV in", "flagged": "intravenous", "expected": "aspirin given" },
-    { "name": "nothing left reads not stated", "value": "anterior STEMI", "flagged": "anterior", "expected": "not stated" },
-    { "name": "number appended without separator keeps the stated value beside it", "value": "glucose 112 mg/dL; SBP 178; pulse oximetry 96%; GCS 14 temp 101", "flagged": "101", "expected": "glucose 112 mg/dL; SBP 178; pulse oximetry 96%; GCS 14" },
-    { "name": "number appended after a comma inside an item", "value": "SBP 178; GCS 14, temp 101", "flagged": "101", "expected": "SBP 178; GCS 14" },
-    { "name": "number with unit keeps the neighbour", "value": "pulse 58 SBP 210 mmHg", "flagged": "210", "expected": "pulse 58" }
+    {
+      "name": "semicolon item holding only the flagged number goes",
+      "value": "SBP 210; pulse oximetry 96%; GCS 14",
+      "flagged": "210",
+      "expected": "pulse oximetry 96%; GCS 14"
+    },
+    {
+      "name": "comma item holding a flagged term goes",
+      "value": "SBP falling since scene, possible shock",
+      "flagged": "shock",
+      "expected": "SBP falling since scene"
+    },
+    {
+      "name": "flagged term matched through synonyms",
+      "value": "aspirin given; IV in",
+      "flagged": "intravenous",
+      "expected": "aspirin given"
+    },
+    {
+      "name": "nothing left reads not stated",
+      "value": "anterior STEMI",
+      "flagged": "anterior",
+      "expected": "not stated"
+    },
+    {
+      "name": "number appended without separator keeps the stated value beside it",
+      "value": "glucose 112 mg/dL; SBP 178; pulse oximetry 96%; GCS 14 temp 101",
+      "flagged": "101",
+      "expected": "glucose 112 mg/dL; SBP 178; pulse oximetry 96%; GCS 14"
+    },
+    {
+      "name": "number appended after a comma inside an item",
+      "value": "SBP 178; GCS 14, temp 101",
+      "flagged": "101",
+      "expected": "SBP 178; GCS 14"
+    },
+    {
+      "name": "number with unit keeps the neighbour",
+      "value": "pulse 58 SBP 210 mmHg",
+      "flagged": "210",
+      "expected": "pulse 58"
+    }
   ],
   "content": [
-    { "name": "all not stated is blank", "fields": { "eta": "not stated", "alert": "not stated", "ageSex": "not stated", "chiefComplaint": "not stated", "presentCondition": "not stated", "vitalSigns": "not stated", "ecg": "not stated", "history": "not stated", "testsTreatment": "not stated", "trend": "not stated" }, "hasContent": false },
-    { "name": "only the alert type is blank", "fields": { "eta": "not stated", "alert": "Stroke alert", "ageSex": "not stated", "chiefComplaint": "not stated", "presentCondition": "not stated", "vitalSigns": "not stated", "ecg": "not stated", "history": "not stated", "testsTreatment": "not stated", "trend": "not stated" }, "hasContent": false },
-    { "name": "one finding is content", "fields": { "eta": "not stated", "alert": "Stroke alert", "ageSex": "70s, female", "chiefComplaint": "not stated", "presentCondition": "not stated", "vitalSigns": "not stated", "ecg": "not stated", "history": "not stated", "testsTreatment": "not stated", "trend": "not stated" }, "hasContent": true }
+    {
+      "name": "all not stated is blank",
+      "fields": {
+        "eta": "not stated",
+        "alert": "not stated",
+        "ageSex": "not stated",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "not stated",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "hasContent": false
+    },
+    {
+      "name": "only the alert type is blank",
+      "fields": {
+        "eta": "not stated",
+        "alert": "Stroke alert",
+        "ageSex": "not stated",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "not stated",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "hasContent": false
+    },
+    {
+      "name": "one finding is content",
+      "fields": {
+        "eta": "not stated",
+        "alert": "Stroke alert",
+        "ageSex": "70s, female",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "not stated",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "hasContent": true
+    },
+    {
+      "name": "punctuation or a typed 'Not stated' is not content",
+      "fields": {
+        "eta": "not stated",
+        "alert": "Stroke alert",
+        "ageSex": "not stated",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "not stated",
+        "ecg": "?",
+        "history": "Not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "hasContent": false
+    }
   ]
 }

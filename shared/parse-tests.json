@@ -128,6 +128,22 @@
         "testsTreatment": "12-lead done",
         "trend": "no change en route"
       }
+    },
+    {
+      "name": "the alert type and ETA survive being repeated later",
+      "output": "ETA: 45 min\nALERT: STEMI alert\nCHIEF COMPLAINT: STEMI alert; chest pain 45 min\nECG: STEMI",
+      "fields": {
+        "eta": "45 min",
+        "alert": "STEMI alert",
+        "ageSex": "not stated",
+        "chiefComplaint": "STEMI alert; chest pain 45 min",
+        "presentCondition": "not stated",
+        "vitalSigns": "not stated",
+        "ecg": "STEMI",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      }
     }
   ]
 }

@@ -50,6 +50,9 @@ function joinItems(f: FieldItems): string {
 
 const itemKey = (item: string) => canonicalize(item).join(" ");
 
+/** The ETA and the alert type are never removed as repeats: they anchor the card. */
+const KEEP_WHOLE: ReadonlySet<FieldKey> = new Set<FieldKey>(["eta", "alert"]);
+
 /**
  * Cleans what small on-device models do: drops items that say nothing, and keeps a fact repeated
  * in two fields only in the later one (in protocol order that is its proper home, e.g. vitals
@@ -67,6 +70,10 @@ function tidy(raw: Map<FieldKey, string>): AlertFields {
   FIELDS.forEach((f, index) => {
     const own = split.get(f.key);
     if (!own) return;
+    if (KEEP_WHOLE.has(f.key)) {
+      fields[f.key] = joinItems(own);
+      return;
+    }
     const later = new Set<string>();
     for (const g of FIELDS.slice(index + 1)) {
       for (const item of split.get(g.key)?.items ?? []) {

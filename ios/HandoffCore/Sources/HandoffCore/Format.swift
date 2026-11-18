@@ -30,7 +30,11 @@ public struct AlertFormat: Decodable, Sendable {
 
     /// True when the alert says anything beyond its type: a draft with only "not stated" cannot be sent.
     public func hasContent(_ fields: AlertFields) -> Bool {
-        self.fields.contains { $0.key != "alert" && (fields[$0.key] ?? notStated) != notStated }
+        self.fields.contains { f in
+            guard f.key != "alert" else { return false }
+            let v = (fields[f.key] ?? notStated).trimmingCharacters(in: .whitespaces).lowercased()
+            return v != notStated && v.contains { $0.isLetter || $0.isNumber }
+        }
     }
 
     public func emptyFields() -> AlertFields {

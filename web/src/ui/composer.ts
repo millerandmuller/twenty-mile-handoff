@@ -290,7 +290,8 @@ function startComposer(root: HTMLElement, user: User): void {
     const inputs = new Map<FieldKey, HTMLTextAreaElement>();
     const fieldRows = FIELDS.map((f) => {
       const value = d.fields[f.key];
-      const input = h("textarea", { rows: "1", placeholder: "Not stated", "aria-label": f.label });
+      // The rules cap each field at 500 characters; the input enforces it so the server never rejects silently.
+      const input = h("textarea", { rows: "1", placeholder: "Not stated", "aria-label": f.label, maxlength: "450" });
       input.value = value === NOT_STATED ? "" : value;
       input.addEventListener("input", () => {
         d.fields[f.key] = input.value.trim() === "" ? NOT_STATED : input.value;
@@ -321,6 +322,8 @@ function startComposer(root: HTMLElement, user: User): void {
         unitId: accountName(user),
         unitUid: user.uid,
         platform: "web",
+      }, () => {
+        composeError.textContent = `The ${alertTypeLabel(d.alertType)} was not accepted by the server and was not sent. Write it again.`;
       });
       note.value = "";
       review.hidden = true;

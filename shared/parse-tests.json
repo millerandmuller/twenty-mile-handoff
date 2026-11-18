@@ -64,6 +64,22 @@
         "testsTreatment": "not stated",
         "trend": "not stated"
       }
+    },
+    {
+      "name": "a 'not stated' item inside a field that has other items is dropped",
+      "output": "ETA: 35 min\nALERT: Stroke alert\nAGE AND SEX: 70s female\nPRESENT CONDITION: last known well 14:10 per husband; not stated\nVITAL SIGNS: SBP 178; none; GCS 14\nTREND: not stated, no change en route",
+      "fields": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "not stated",
+        "presentCondition": "last known well 14:10 per husband",
+        "vitalSigns": "SBP 178; GCS 14",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      }
     }
   ]
 }

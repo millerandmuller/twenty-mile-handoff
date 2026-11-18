@@ -32,8 +32,20 @@ public struct AlertParser: Sendable {
             let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
             guard let key = labelToKey[label], !seen.contains(key) else { continue }
             seen.insert(key)
-            fields[key] = checker.isNotStated(value) ? format.notStated : value
+            fields[key] = dropNotStatedItems(value)
         }
         return fields
+    }
+
+    /// Drops "not stated" list items the model appends to a field that has a value
+    /// ("LKW 14:10; not stated" becomes "LKW 14:10"). Untouched if nothing is dropped.
+    private func dropNotStatedItems(_ value: String) -> String {
+        if checker.isNotStated(value) { return format.notStated }
+        let separator = value.contains(";") ? ";" : ","
+        let items = value.components(separatedBy: separator)
+        let kept = items.filter { !checker.isNotStated($0) }
+        if kept.count == items.count { return value }
+        if kept.isEmpty { return format.notStated }
+        return kept.map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: separator == ";" ? "; " : ", ")
     }
 }

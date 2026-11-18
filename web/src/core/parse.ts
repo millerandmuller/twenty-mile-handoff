@@ -22,6 +22,20 @@ function splitLabel(line: string): { label: string; value: string } | null {
   };
 }
 
+/**
+ * Drops "not stated" list items the model appends to a field that has a value
+ * ("LKW 14:10; not stated" becomes "LKW 14:10"). Untouched if nothing is dropped.
+ */
+function dropNotStatedItems(value: string): string {
+  if (isNotStatedValue(value)) return NOT_STATED;
+  const separator = value.includes(";") ? ";" : ",";
+  const items = value.split(separator);
+  const kept = items.filter((item) => !isNotStatedValue(item));
+  if (kept.length === items.length) return value;
+  if (kept.length === 0) return NOT_STATED;
+  return kept.map((item) => item.trim()).join(separator === ";" ? "; " : ", ");
+}
+
 export function parseAlertOutput(output: string): AlertFields {
   const fields = emptyFields();
   const seen = new Set<FieldKey>();
@@ -31,7 +45,7 @@ export function parseAlertOutput(output: string): AlertFields {
     const key = LABEL_TO_KEY.get(parts.label);
     if (!key || seen.has(key)) continue; // first value wins
     seen.add(key);
-    fields[key] = isNotStatedValue(parts.value) ? NOT_STATED : parts.value;
+    fields[key] = dropNotStatedItems(parts.value);
   }
   return fields;
 }

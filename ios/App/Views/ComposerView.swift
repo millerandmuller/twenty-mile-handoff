@@ -92,7 +92,8 @@ struct ComposerView: View {
                 if app.dictation.isListening {
                     app.dictation.stop()
                 } else {
-                    Task { await app.dictation.start() }
+                    let note = composer.note
+                    Task { await app.dictation.start(after: note) }
                 }
             } label: {
                 Label(app.dictation.isListening ? "Stop dictation" : "Dictate",

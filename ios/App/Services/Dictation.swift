@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import HandoffCore
 import Observation
 import Speech
 
@@ -16,10 +17,12 @@ final class Dictation {
     private let engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
+    private var heard = DictationText()
 
     var supportsOnDevice: Bool { recognizer?.supportsOnDeviceRecognition ?? false }
 
-    func start() async {
+    /// `existing` is the note so far; dictated words are appended to it.
+    func start(after existing: String) async {
         error = ""
         guard await Self.authorize() else {
             error = "Dictation needs speech and microphone permission. Typing always works."
@@ -30,14 +33,14 @@ final class Dictation {
             return
         }
         do {
-            try beginSession(recognizer)
+            try beginSession(recognizer, after: existing)
         } catch {
             self.error = "Dictation could not start. Typing always works."
             stop()
         }
     }
 
-    private func beginSession(_ recognizer: SFSpeechRecognizer) throws {
+    private func beginSession(_ recognizer: SFSpeechRecognizer, after existing: String) throws {
         let audio = AVAudioSession.sharedInstance()
         try audio.setCategory(.record, mode: .measurement, options: .duckOthers)
         try audio.setActive(true, options: .notifyOthersOnDeactivation)
@@ -47,23 +50,36 @@ final class Dictation {
         request.shouldReportPartialResults = true
         request.addsPunctuation = true
         self.request = request
-        transcript = ""
+        heard = DictationText(after: existing)
+        transcript = heard.text
 
         let input = engine.inputNode
         input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { buffer, _ in
-            request.append(buffer)
+        // The system calls these closures off the main actor. @Sendable stops them inheriting
+        // this class's isolation, which traps at runtime in Swift 6 mode.
+        // The request is not Sendable; the tap only appends audio buffers to it.
+        nonisolated(unsafe) let sink = request
+        input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { @Sendable buffer, _ in
+            sink.append(buffer)
         }
         engine.prepare()
         try engine.start()
         isListening = true
 
-        task = recognizer.recognitionTask(with: request) { [weak self] result, error in
+        task = recognizer.recognitionTask(with: request) { @Sendable [weak self] result, error in
             let text = result?.bestTranscription.formattedString
-            let finished = error != nil || (result?.isFinal ?? false)
+            let isFinal = result?.isFinal ?? false
+            // Metadata arrives with the last transcript of an utterance.
+            let utteranceEnded = result?.speechRecognitionMetadata != nil
+            let finished = error != nil || isFinal
             Task { @MainActor in
-                if let text { self?.transcript = text }
-                if finished { self?.stop() }
+                // Ignore late callbacks from a session that has been stopped.
+                guard let self, self.request === sink else { return }
+                if let text {
+                    self.heard.update(text, utteranceEnded: utteranceEnded, isFinal: isFinal)
+                    self.transcript = self.heard.text
+                }
+                if finished { self.stop() }
             }
         }
     }
@@ -82,7 +98,9 @@ final class Dictation {
 
     private static func authorize() async -> Bool {
         let speech = await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
-            SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0 == .authorized) }
+            SFSpeechRecognizer.requestAuthorization { @Sendable status in
+                c.resume(returning: status == .authorized)
+            }
         }
         guard speech else { return false }
         return await AVAudioApplication.requestRecordPermission()

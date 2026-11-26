@@ -2,7 +2,7 @@
 // Order: on-device first; the cloud only after consent and only if policy allows.
 import type { User } from "firebase/auth";
 import scenarios from "../../../shared/scenarios/scenarios.json";
-import { checkAlert, sourceText, usedSourceTokens, type Flag } from "../core/check";
+import { checkDraft, flagId, flagMessage, usedSourceTokens, type Flag } from "../core/check";
 import { markUsedWords, removeFlagged } from "../core/edit";
 import {
   ALERT_TYPES,
@@ -34,8 +34,6 @@ interface Draft {
   confirmed: Set<string>;
 }
 
-const flagId = (f: Flag) => `${f.field}:${f.kind}:${f.text}`;
-
 /** A model that does not answer is treated as unavailable; the medic is never left waiting. */
 const WRITE_TIMEOUT_MS = 30_000;
 const NO_USABLE_ALERT = "The model returned no usable alert. Type it in the fields; it will be sent as typed.";
@@ -58,7 +56,7 @@ function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
 
 function unresolvedFlags(d: Draft): Flag[] {
   if (d.source === "manual") return [];
-  return checkAlert(d.fields, sourceText(alertTypeLabel(d.alertType), d.note)).filter((f) => !d.confirmed.has(flagId(f)));
+  return checkDraft(d.fields, alertTypeLabel(d.alertType), d.note).filter((f) => !d.confirmed.has(flagId(f)));
 }
 
 function modelStateText(state: OnDeviceState): string {
@@ -210,6 +208,7 @@ function startComposer(root: HTMLElement, user: User): void {
   const startReview = (text: string, source: AlertSource) => {
     const fields = parseAlertOutput(text);
     if (!hasContent(fields)) return startManual(NO_USABLE_ALERT);
+    fields.alert = alertTypeLabel(alertType); // the medic picked the type; the model does not get to rename it
     draft = { alertType, note: note.value, fields, source, confirmed: new Set() };
     renderReview("");
   };
@@ -272,19 +271,26 @@ function startComposer(root: HTMLElement, user: User): void {
     };
 
     const flagRow = (f: Flag): HTMLElement => {
-      const remove = h("button", { type: "button" }, "Remove");
-      const said = h("button", { type: "button", class: "quiet" }, "I said this");
-      remove.addEventListener("click", () => {
-        d.fields[f.field] = removeFlagged(d.fields[f.field], f.text);
-        inputs.get(f.field)!.value = d.fields[f.field] === NOT_STATED ? "" : d.fields[f.field];
-        refreshChecks();
-      });
-      said.addEventListener("click", () => {
+      const label = FIELDS.find((x) => x.key === f.field)?.label ?? "";
+      const message = flagMessage(f, label);
+      const confirm = h("button", { type: "button", class: "quiet" }, message.confirm);
+      confirm.addEventListener("click", () => {
         d.confirmed.add(flagId(f));
         refreshChecks();
       });
-      const label = FIELDS.find((x) => x.key === f.field)?.label ?? f.field;
-      return h("div", { class: "flag" }, h("p", {}, h("strong", {}, `“${f.text}” in ${label}. `), "This value is not in what you said."), remove, said);
+      const row = h("div", { class: "flag" }, h("p", {}, h("strong", {}, `${message.title} `), message.detail));
+      const field = f.field;
+      if (message.remove && field !== "note") {
+        const remove = h("button", { type: "button" }, "Remove");
+        remove.addEventListener("click", () => {
+          d.fields[field] = removeFlagged(d.fields[field], f.text);
+          inputs.get(field)!.value = d.fields[field] === NOT_STATED ? "" : d.fields[field];
+          refreshChecks();
+        });
+        row.append(remove);
+      }
+      row.append(confirm);
+      return row;
     };
 
     const inputs = new Map<FieldKey, HTMLTextAreaElement>();

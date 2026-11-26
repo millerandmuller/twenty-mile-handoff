@@ -97,8 +97,10 @@ final class ComposerModel {
     }
 
     private func startReview(_ g: AlertWriter.Generation) {
-        let fields = kit.parser.parse(g.text)
+        var fields = kit.parser.parse(g.text)
         guard kit.format.hasContent(fields) else { return startManual(Self.noUsableAlert) }
+        // The medic picked the type; the model does not get to rename it.
+        fields["alert"] = kit.format.alertTypeLabel(alertType)
         draft = Draft(alertType: alertType, note: note, fields: fields, source: g.source)
     }
 
@@ -129,12 +131,13 @@ final class ComposerModel {
 
     func unresolvedFlags(_ d: Draft) -> [Flag] {
         guard d.source != .manual else { return [] }
-        let source = Checker.sourceText(alertTypeLabel: kit.format.alertTypeLabel(d.alertType), note: d.note)
-        return kit.checker.check(d.fields, format: kit.format, source: source).filter { !d.confirmed.contains($0.id) }
+        return kit.checker
+            .checkDraft(d.fields, format: kit.format, alertTypeLabel: kit.format.alertTypeLabel(d.alertType), note: d.note)
+            .filter { !d.confirmed.contains($0.id) }
     }
 
     func remove(_ flag: Flag) {
-        guard var d = draft else { return }
+        guard var d = draft, flag.field != Flag.noteField else { return }
         d.fields[flag.field] = kit.editor.removeFlagged(d.fields[flag.field] ?? "", flaggedText: flag.text)
         draft = d
     }

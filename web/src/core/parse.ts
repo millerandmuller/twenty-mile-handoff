@@ -50,13 +50,14 @@ function joinItems(f: FieldItems): string {
 
 const itemKey = (item: string) => canonicalize(item).join(" ");
 
-/** The ETA and the alert type are never removed as repeats: they anchor the card. */
-const KEEP_WHOLE: ReadonlySet<FieldKey> = new Set<FieldKey>(["eta", "alert"]);
+/** The ETA, the alert type and the chief complaint are never removed as repeats: they anchor the card. */
+const KEEP_WHOLE: ReadonlySet<FieldKey> = new Set<FieldKey>(["eta", "alert", "chiefComplaint"]);
 
 /**
  * Cleans what small on-device models do: drops items that say nothing, and keeps a fact repeated
  * in two fields only in the later one (in protocol order that is its proper home, e.g. vitals
- * copied into Present condition stay in Vital signs). Only removes; never adds or rewords.
+ * copied into Present condition stay in Vital signs). The chief complaint is the exception: it
+ * keeps its items, and Present condition drops what only repeats it. Only removes; never adds or rewords.
  */
 function tidy(raw: Map<FieldKey, string>): AlertFields {
   const fields = emptyFields();
@@ -75,7 +76,9 @@ function tidy(raw: Map<FieldKey, string>): AlertFields {
       return;
     }
     const later = new Set<string>();
-    for (const g of FIELDS.slice(index + 1)) {
+    const others = FIELDS.slice(index + 1);
+    if (f.key === "presentCondition") others.push(...FIELDS.filter((g) => g.key === "chiefComplaint"));
+    for (const g of others) {
       for (const item of split.get(g.key)?.items ?? []) {
         later.add(itemKey(item));
         for (const sub of item.split(",")) later.add(itemKey(sub));

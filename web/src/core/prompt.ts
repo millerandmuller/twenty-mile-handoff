@@ -7,8 +7,8 @@ export const MAX_NOTE_CHARS = 1500;
 
 export function buildPrompt(alertTypeKey: string, note: string): string {
   return template
-    .replace("{{ALERT_TYPE}}", alertTypeLabel(alertTypeKey))
-    .replace("{{NOTE}}", note.trim());
+    .replace("{{ALERT_TYPE}}", () => alertTypeLabel(alertTypeKey))
+    .replace("{{NOTE}}", () => note.trim()); // a function: "$&" in a note stays literal
 }
 
 export function noteTooLong(note: string): boolean {

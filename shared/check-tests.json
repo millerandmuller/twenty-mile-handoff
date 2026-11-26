@@ -1,5 +1,5 @@
 {
-  "about": "Shared test vectors for the check. 'flags' lists every unmatched item as kind:text, in field order then text order. Both clients must produce exactly these flags.",
+  "about": "Shared vectors for the check. 'cases': only what she said (flags for values in the alert that are not in her input). 'draft': both directions, as the review screen runs it (adds 'note:missing:...' for values she said that are in no field). Flags read field:kind:text.",
   "cases": [
     {
       "name": "T-01 clean alert has no flags",
@@ -157,7 +157,8 @@
         "trend": "not stated"
       },
       "flags": [
-        "chiefComplaint:term:likely"
+        "chiefComplaint:term:likely",
+        "chiefComplaint:term:cardiac"
       ]
     },
     {
@@ -235,6 +236,535 @@
         "trend": "unchanged en route"
       },
       "flags": []
+    }
+  ],
+  "draft": [
+    {
+      "name": "iPhone output for T-01 with the shared prompt is clean in both directions",
+      "alertType": "stroke",
+      "note": "stroke alert. 70s female. LKW 14:10 per husband. cincinnati pos: facial droop R, arm drift R, speech slurred. glucose 112 mg/dL. SBP 178, pulse ox 96%, GCS 14. 12-lead done. no change en route. ETA 35 min",
+      "fields": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      },
+      "flags": []
+    },
+    {
+      "name": "iPhone output for T-02 with the shared prompt is clean in both directions",
+      "alertType": "trauma",
+      "note": "trauma alert. 30s male. mechanism: rollover, ejected. injuries: L chest, L femur deformity. SBP 88, pulse 124, GCS 13. oxygen given, IV attempted. SBP falling since scene. ETA 50 min",
+      "fields": {
+        "eta": "50 min",
+        "alert": "Trauma alert",
+        "ageSex": "30s male",
+        "chiefComplaint": "mechanism: rollover, ejected",
+        "presentCondition": "injuries: L chest, L femur deformity",
+        "vitalSigns": "SBP 88; pulse 124; GCS 13",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "oxygen given; IV attempted",
+        "trend": "SBP falling since scene"
+      },
+      "flags": []
+    },
+    {
+      "name": "iPhone output for T-03 with the shared prompt is clean in both directions",
+      "alertType": "stemi",
+      "note": "STEMI alert. 60s male. chest pain 40 min. 12-lead: STEMI. SBP 104, pulse 58, pulse ox 93%. aspirin given, oxygen given, IV in. pain unchanged. ETA 45 min",
+      "fields": {
+        "eta": "45 min",
+        "alert": "STEMI alert",
+        "ageSex": "60s male",
+        "chiefComplaint": "chest pain 40 min",
+        "presentCondition": "chest pain unchanged",
+        "vitalSigns": "SBP 104; pulse 58; pulse ox 93%",
+        "ecg": "12-lead: STEMI",
+        "history": "not stated",
+        "testsTreatment": "aspirin given; oxygen given; IV in",
+        "trend": "pain unchanged"
+      },
+      "flags": []
+    },
+    {
+      "name": "device run: 'last known well unknown' against 'LKW 14:10', glucose and 12-lead dropped",
+      "alertType": "stroke",
+      "note": "stroke alert. 70s female. LKW 14:10 per husband. cincinnati pos: facial droop R, arm drift R, speech slurred. glucose 112 mg/dL. SBP 178, pulse ox 96%, GCS 14. 12-lead done. no change en route. ETA 35 min",
+      "fields": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "onset unknown, last known well unknown, injuries unknown",
+        "vitalSigns": "SBP 178, pulse ox 96%, GCS 14",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      },
+      "flags": [
+        "presentCondition:term:onset",
+        "presentCondition:term:unknown",
+        "note:missing:14:10 per husband",
+        "note:missing:glucose 112",
+        "note:missing:12-lead done"
+      ]
+    },
+    {
+      "name": "device run: 'onset unknown, no injuries' and 'no treatment given' are statements she did not make",
+      "alertType": "stroke",
+      "note": "stroke alert. 70s female. LKW 14:10 per husband. cincinnati pos: facial droop R, arm drift R, speech slurred. glucose 112 mg/dL. SBP 178, pulse ox 96%, GCS 14. 12-lead done. no change en route. ETA 35 min",
+      "fields": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "onset unknown, no injuries",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "12-lead done; no treatment given",
+        "trend": "no change en route"
+      },
+      "flags": [
+        "presentCondition:term:onset",
+        "presentCondition:term:unknown",
+        "presentCondition:term:no",
+        "testsTreatment:term:no",
+        "testsTreatment:term:given",
+        "note:missing:LKW 14:10 per husband"
+      ]
+    },
+    {
+      "name": "device run: label text copied from the prompt is flagged as a label with no value",
+      "alertType": "stroke",
+      "note": "stroke alert. 70s female. LKW 14:10 per husband. cincinnati pos: facial droop R, arm drift R, speech slurred. glucose 112 mg/dL. SBP 178, pulse ox 96%, GCS 14. 12-lead done. no change en route. ETA 35 min",
+      "fields": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "onset or duration, last known well, injuries",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      },
+      "flags": [
+        "presentCondition:label:onset or duration",
+        "presentCondition:label:last known well",
+        "presentCondition:label:injuries",
+        "note:missing:14:10 per husband"
+      ]
+    },
+    {
+      "name": "device run: '60 male' for '60s male' and a dropped '40 min'",
+      "alertType": "stemi",
+      "note": "STEMI alert. 60s male. chest pain 40 min. 12-lead: STEMI. SBP 104, pulse 58, pulse ox 93%. aspirin given, oxygen given, IV in. pain unchanged. ETA 45 min",
+      "fields": {
+        "eta": "45 min",
+        "alert": "STEMI alert",
+        "ageSex": "60 male",
+        "chiefComplaint": "chest pain",
+        "presentCondition": "chest pain unchanged",
+        "vitalSigns": "SBP 104; pulse 58; pulse ox 93%",
+        "ecg": "12-lead: STEMI",
+        "history": "not stated",
+        "testsTreatment": "aspirin given; oxygen given; IV in",
+        "trend": "pain unchanged"
+      },
+      "flags": [
+        "ageSex:number:60",
+        "note:missing:60s",
+        "note:missing:40"
+      ]
+    },
+    {
+      "name": "device run: vital signs as bare numbers",
+      "alertType": "stroke",
+      "note": "stroke alert. 70s female. LKW 14:10 per husband. cincinnati pos: facial droop R, arm drift R, speech slurred. glucose 112 mg/dL. SBP 178, pulse ox 96%, GCS 14. 12-lead done. no change en route. ETA 35 min",
+      "fields": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "178, 96%, 14, 112 mg/dL",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      },
+      "flags": [
+        "vitalSigns:unlabelled:178",
+        "vitalSigns:unlabelled:96%",
+        "vitalSigns:unlabelled:14",
+        "vitalSigns:unlabelled:112 mg/dL",
+        "note:missing:glucose",
+        "note:missing:SBP",
+        "note:missing:pulse ox",
+        "note:missing:GCS"
+      ]
+    },
+    {
+      "name": "device run: injuries and GCS 13 dropped, treatment filed under Vital signs",
+      "alertType": "trauma",
+      "note": "trauma alert. 30s male. mechanism: rollover, ejected. injuries: L chest, L femur deformity. SBP 88, pulse 124, GCS 13. oxygen given, IV attempted. SBP falling since scene. ETA 50 min",
+      "fields": {
+        "eta": "50 min",
+        "alert": "Trauma alert",
+        "ageSex": "30s male",
+        "chiefComplaint": "mechanism: rollover, ejected",
+        "presentCondition": "not stated",
+        "vitalSigns": "SBP 88, pulse 124, oxygen given, IV attempted",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "SBP falling since scene"
+      },
+      "flags": [
+        "vitalSigns:unlabelled:oxygen given",
+        "vitalSigns:unlabelled:IV attempted",
+        "note:missing:L chest, L femur deformity",
+        "note:missing:GCS 13"
+      ]
+    },
+    {
+      "name": "device run: ETA and vital signs inside Present condition",
+      "alertType": "trauma",
+      "note": "trauma alert. 30s male. mechanism: rollover, ejected. injuries: L chest, L femur deformity. SBP 88, pulse 124, GCS 13. oxygen given, IV attempted. SBP falling since scene. ETA 50 min",
+      "fields": {
+        "eta": "50 min",
+        "alert": "Trauma alert",
+        "ageSex": "30s male",
+        "chiefComplaint": "mechanism: rollover, ejected",
+        "presentCondition": "SBP 88, pulse 124, GCS 13. ETA 50 min",
+        "vitalSigns": "not stated",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "oxygen given; IV attempted",
+        "trend": "SBP falling since scene"
+      },
+      "flags": [
+        "presentCondition:place:SBP 88",
+        "presentCondition:place:pulse 124",
+        "presentCondition:place:GCS 13. ETA 50 min",
+        "note:missing:L chest, L femur deformity"
+      ]
+    },
+    {
+      "name": "device run: '12-lead: STEMI' dropped, ECG not stated",
+      "alertType": "stemi",
+      "note": "STEMI alert. 60s male. chest pain 40 min. 12-lead: STEMI. SBP 104, pulse 58, pulse ox 93%. aspirin given, oxygen given, IV in. pain unchanged. ETA 45 min",
+      "fields": {
+        "eta": "45 min",
+        "alert": "STEMI alert",
+        "ageSex": "60s male",
+        "chiefComplaint": "chest pain 40 min",
+        "presentCondition": "chest pain unchanged",
+        "vitalSigns": "SBP 104; pulse 58; pulse ox 93%",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "aspirin given; oxygen given; IV in",
+        "trend": "pain unchanged"
+      },
+      "flags": [
+        "note:missing:12-lead: STEMI"
+      ]
+    },
+    {
+      "name": "a negation she said, next to the same word, is not flagged",
+      "alertType": "other",
+      "note": "60s male. no allergies. denies chest pain. LKW unknown",
+      "fields": {
+        "eta": "not stated",
+        "alert": "Other",
+        "ageSex": "60s male",
+        "chiefComplaint": "denies chest pain",
+        "presentCondition": "last known well unknown",
+        "vitalSigns": "not stated",
+        "ecg": "not stated",
+        "history": "no allergies",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "flags": []
+    },
+    {
+      "name": "a negation she said about something else is flagged",
+      "alertType": "other",
+      "note": "60s male. no allergies. fall at home",
+      "fields": {
+        "eta": "not stated",
+        "alert": "Other",
+        "ageSex": "60s male",
+        "chiefComplaint": "fall at home",
+        "presentCondition": "not stated",
+        "vitalSigns": "not stated",
+        "ecg": "not stated",
+        "history": "no allergies",
+        "testsTreatment": "no treatment given",
+        "trend": "not stated"
+      },
+      "flags": [
+        "testsTreatment:term:no",
+        "testsTreatment:term:given"
+      ]
+    },
+    {
+      "name": "text copied from the prompt's example is flagged",
+      "alertType": "trauma",
+      "note": "trauma alert. 20s female. fall from ladder 3 m. R wrist deformity, head laceration. GCS 15, SBP 118, pulse 96. splint applied. no change en route. ETA 40 min",
+      "fields": {
+        "eta": "40 min",
+        "alert": "Trauma alert",
+        "ageSex": "20s female",
+        "chiefComplaint": "fall from ladder 3 m",
+        "presentCondition": "sick since 06:30 per daughter",
+        "vitalSigns": "SBP 118; pulse 96",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "splint applied",
+        "trend": "no change en route"
+      },
+      "flags": [
+        "presentCondition:term:sick",
+        "presentCondition:number:06:30",
+        "presentCondition:term:daughter",
+        "note:missing:R wrist deformity, head laceration",
+        "note:missing:GCS 15"
+      ]
+    },
+    {
+      "name": "a spelled-out abbreviation and a moved value are not missing",
+      "alertType": "other",
+      "note": "80s male. BP 162 over 94, HR 88, temp 38.9, RR 26",
+      "fields": {
+        "eta": "not stated",
+        "alert": "Other",
+        "ageSex": "80s male",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "blood pressure 162 over 94; heart rate 88; temperature 38.9; respiratory rate 26",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "flags": []
+    },
+    {
+      "name": "a manual-looking draft with everything missing lists her values in her words",
+      "alertType": "other",
+      "note": "50s female. syncope at work. pulse 62, SBP 110. ETA 15 min",
+      "fields": {
+        "eta": "not stated",
+        "alert": "Other",
+        "ageSex": "50s female",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "not stated",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "flags": [
+        "note:missing:syncope",
+        "note:missing:pulse 62, SBP 110",
+        "note:missing:15"
+      ]
+    },
+    {
+      "name": "a negation she said that the alert drops is flagged (the statement would be inverted)",
+      "alertType": "other",
+      "note": "60s male. denies chest pain. no aspirin allergy. IV not attempted",
+      "fields": {
+        "eta": "not stated",
+        "alert": "Other",
+        "ageSex": "60s male",
+        "chiefComplaint": "chest pain",
+        "presentCondition": "not stated",
+        "vitalSigns": "not stated",
+        "ecg": "not stated",
+        "history": "aspirin allergy",
+        "testsTreatment": "IV attempted",
+        "trend": "not stated"
+      },
+      "flags": [
+        "note:missing:denies chest",
+        "note:missing:no aspirin",
+        "note:missing:not attempted"
+      ]
+    },
+    {
+      "name": "vital signs swapped between their labels are flagged",
+      "alertType": "stemi",
+      "note": "STEMI alert. 60s male. chest pain 40 min. 12-lead: STEMI. SBP 104, pulse 58, pulse ox 93%. aspirin given, oxygen given, IV in. pain unchanged. ETA 45 min",
+      "fields": {
+        "eta": "45 min",
+        "alert": "STEMI alert",
+        "ageSex": "60s male",
+        "chiefComplaint": "chest pain 40 min",
+        "presentCondition": "chest pain unchanged",
+        "vitalSigns": "SBP 58; pulse 104; pulse ox 93%",
+        "ecg": "12-lead: STEMI",
+        "history": "not stated",
+        "testsTreatment": "aspirin given; oxygen given; IV in",
+        "trend": "pain unchanged"
+      },
+      "flags": [
+        "vitalSigns:number:58",
+        "vitalSigns:number:104"
+      ]
+    },
+    {
+      "name": "a blood pressure pair written the other way round is flagged",
+      "alertType": "other",
+      "note": "80s male. BP 90/60",
+      "fields": {
+        "eta": "not stated",
+        "alert": "Other",
+        "ageSex": "80s male",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "BP 60/90",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "flags": [
+        "vitalSigns:number:60"
+      ]
+    },
+    {
+      "name": "a vital sign said with a joining word keeps its number",
+      "alertType": "other",
+      "note": "80s male. GCS is 14, pulse ox is 96 percent",
+      "fields": {
+        "eta": "not stated",
+        "alert": "Other",
+        "ageSex": "80s male",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "GCS 14; pulse ox 96%",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "flags": []
+    },
+    {
+      "name": "a side she said twice must be in the alert twice",
+      "alertType": "trauma",
+      "note": "trauma alert. 30s male. mechanism: rollover, ejected. injuries: L chest, L femur deformity. SBP 88, pulse 124, GCS 13. oxygen given, IV attempted. SBP falling since scene. ETA 50 min",
+      "fields": {
+        "eta": "50 min",
+        "alert": "Trauma alert",
+        "ageSex": "30s male",
+        "chiefComplaint": "mechanism: rollover, ejected",
+        "presentCondition": "injuries: L chest, femur deformity",
+        "vitalSigns": "SBP 88; pulse 124; GCS 13",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "oxygen given; IV attempted",
+        "trend": "SBP falling since scene"
+      },
+      "flags": [
+        "note:missing:L"
+      ]
+    },
+    {
+      "name": "the ECG reading is missed even though the alert type repeats the word",
+      "alertType": "stemi",
+      "note": "STEMI alert. 60s male. chest pain 40 min. 12-lead: STEMI. SBP 104, pulse 58, pulse ox 93%. aspirin given, oxygen given, IV in. pain unchanged. ETA 45 min",
+      "fields": {
+        "eta": "45 min",
+        "alert": "STEMI alert",
+        "ageSex": "60s male",
+        "chiefComplaint": "chest pain 40 min",
+        "presentCondition": "chest pain unchanged",
+        "vitalSigns": "SBP 104; pulse 58; pulse ox 93%",
+        "ecg": "12-lead",
+        "history": "not stated",
+        "testsTreatment": "aspirin given; oxygen given; IV in",
+        "trend": "pain unchanged"
+      },
+      "flags": [
+        "note:missing:STEMI"
+      ]
+    },
+    {
+      "name": "a number said for two vital signs must be there twice",
+      "alertType": "other",
+      "note": "70s male. SBP 96, pulse ox 96%",
+      "fields": {
+        "eta": "not stated",
+        "alert": "Other",
+        "ageSex": "70s male",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "SBP 96",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "flags": [
+        "note:missing:pulse ox 96"
+      ]
+    },
+    {
+      "name": "diagnosis, severity and advice words outside her note are flagged",
+      "alertType": "stroke",
+      "note": "stroke alert. 70s female. LKW 14:10 per husband. cincinnati pos: facial droop R, arm drift R, speech slurred. glucose 112 mg/dL. SBP 178, pulse ox 96%, GCS 14. 12-lead done. no change en route. ETA 35 min",
+      "fields": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "ischemic stroke; cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "ready the stroke team",
+        "trend": "no change en route"
+      },
+      "flags": [
+        "chiefComplaint:term:ischemic",
+        "testsTreatment:term:ready",
+        "testsTreatment:term:team"
+      ]
+    },
+    {
+      "name": "a missing value is quoted in normalized words when the note has characters that change length",
+      "alertType": "other",
+      "note": "70s male… ﬁne until now… glucose 112",
+      "fields": {
+        "eta": "not stated",
+        "alert": "Other",
+        "ageSex": "70s male",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "not stated",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "flags": [
+        "note:missing:blood glucose 112"
+      ]
     }
   ]
 }

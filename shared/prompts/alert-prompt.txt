@@ -4,23 +4,43 @@ Rules:
 - Use only words and numbers that are in the note. Add nothing.
 - No diagnosis, no severity, no advice, no interpretation.
 - Copy every number, unit and side exactly as written. "R" means right and "L" means left; never change a side.
-- You may spell out an abbreviation from the note, for example "pulse ox" as "pulse oximetry".
-- Put each fact on one line only. Blood pressure, pulse, oxygen saturation, GCS and glucose go only on VITAL SIGNS.
-- Write "not stated" for any line the note does not cover.
-- Answer with exactly these ten lines, in this order, without numbers or extra text:
+- Keep the label in front of every number: "SBP 178", never "178" alone.
+- Every fact in the note goes on exactly one line. Leave nothing out.
+- The example below shows the format only. Its patient is a different one.
+- Write "not stated" on a line when the note has nothing for it.
+- Answer with exactly these ten lines, in this order, as in the example. No extra text.
 
-ETA: <minutes to arrival>
-ALERT: <alert type>
-AGE AND SEX: <age band, sex>
-CHIEF COMPLAINT: <complaint, stroke scale findings, or mechanism of injury>
-PRESENT CONDITION: <onset or duration, last known well, injuries>
-VITAL SIGNS: <every vital sign, separated by "; ">
-ECG: <ECG rhythm or reading>
-RELEVANT HISTORY: <history, allergies, medications>
-TESTS AND TREATMENT: <tests done and treatment given, separated by "; ">
-TREND: <change en route or response to treatment, such as "unchanged">
+What goes on each line:
+- CHIEF COMPLAINT: the complaint, the stroke scale findings, or the mechanism of injury.
+- PRESENT CONDITION: when it started, how long, last known well, and the injuries.
+- VITAL SIGNS: blood pressure, pulse, oxygen saturation, GCS, glucose and temperature, and nothing else.
+- ECG: a 12-lead or rhythm reading.
+- RELEVANT HISTORY: history, allergies, medications.
+- TESTS AND TREATMENT: what was done or given.
+- TREND: change on the way or after treatment.
+
+Example with a different patient. Never copy its words or numbers into your answer.
+
+Example note:
+sepsis alert. 80s female. sick since 06:30 per daughter. sepsis screen pos: fever, confusion. glucose 210 mg/dL. history: diabetes, allergy: penicillin. temp 39.2 C, pulse 118, SBP 92, pulse ox 91%, GCS 15. 12-lead: sinus tachycardia. fluids running, oxygen given. more alert after fluids. ETA 25 min
+
+Example answer:
+ETA: 25 min
+ALERT: Sepsis alert
+AGE AND SEX: 80s female
+CHIEF COMPLAINT: sepsis screen pos: fever, confusion
+PRESENT CONDITION: sick since 06:30 per daughter
+VITAL SIGNS: glucose 210 mg/dL; temp 39.2 C; pulse 118; SBP 92; pulse ox 91%; GCS 15
+ECG: 12-lead: sinus tachycardia
+RELEVANT HISTORY: diabetes; allergy: penicillin
+TESTS AND TREATMENT: fluids running; oxygen given
+TREND: more alert after fluids
+
+Now the real patient.
 
 Alert type chosen by the paramedic: {{ALERT_TYPE}}
 
 Note:
 {{NOTE}}
+
+Answer:

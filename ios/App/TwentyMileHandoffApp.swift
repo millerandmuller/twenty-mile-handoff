@@ -26,6 +26,9 @@ struct TwentyMileHandoffApp: App {
         settings.cacheSettings = PersistentCacheSettings()
         Firestore.firestore().settings = settings
         _model = State(initialValue: AppModel())
+        #if DEBUG
+            if MeasureRun.requestedRuns > 0 { Task { await MeasureRun.run() } }
+        #endif
     }
 
     var body: some Scene {

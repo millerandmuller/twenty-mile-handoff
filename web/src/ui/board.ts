@@ -39,7 +39,7 @@ function alertCard(db: Firestore, user: User, alert: StoredAlert, isNew: boolean
   countdown.textContent = countdownText(arrival, new Date());
   const confirmed =
     alert.confirmedFlags.length > 0
-      ? h("p", { class: "note" }, `Medic confirmed ${alert.confirmedFlags.length} value(s) the check could not match.`)
+      ? h("p", { class: "note" }, `Medic reviewed ${alert.confirmedFlags.length} flag(s) from the check before sending.`)
       : null;
   return h(
     "article",

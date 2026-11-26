@@ -1,6 +1,6 @@
 // Pure editing helpers for the composer: removing a flagged item from a field,
 // and marking which words of the note made it into the alert (Proof beat).
-import { canonicalGroups, canonicalize, isNotStatedValue } from "./check";
+import { NUMBER as NUMBER_TOKEN, canonicalGroups, canonicalize, isNotStatedValue } from "./check";
 import { NOT_STATED } from "./format";
 
 function containsTokens(haystack: string[], needle: string[]): boolean {
@@ -10,7 +10,6 @@ function containsTokens(haystack: string[], needle: string[]): boolean {
   return false;
 }
 
-const NUMBER_TOKEN = /^[0-9]+(?:[.:][0-9]+)*$/;
 const UNIT_WORDS = new Set(["mmhg", "mg/dl", "mg", "%", "bpm", "min", "mins", "minutes", "kg", "mmol/l"]);
 
 function wordHasNumber(word: string): boolean {

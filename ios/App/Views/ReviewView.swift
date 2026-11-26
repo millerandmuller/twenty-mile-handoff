@@ -1,8 +1,8 @@
 import HandoffCore
 import SwiftUI
 
-/// The draft beside what she said. Unmatched values are flagged and block sending
-/// until removed or confirmed ("I said this").
+/// The draft beside what she said. Values that are not hers, and values of hers that are in no field,
+/// are flagged and block sending until she removes, confirms or adds them.
 struct ReviewView: View {
     @Environment(AppModel.self) private var app
     @Bindable var composer: ComposerModel
@@ -74,13 +74,16 @@ struct ReviewView: View {
     }
 
     private func flagRow(_ flag: Flag) -> some View {
-        let label = composer.kit.format.fields.first { $0.key == flag.field }?.label ?? flag.field
+        let label = composer.kit.format.fields.first { $0.key == flag.field }?.label ?? ""
+        let message = composer.kit.checker.message(for: flag, fieldLabel: label)
         return VStack(alignment: .leading, spacing: 8) {
-            Text("“\(flag.text)” in \(label). This value is not in what you said.")
+            Text("\(message.title) \(message.detail)")
                 .foregroundStyle(.red)
             HStack {
-                Button("Remove") { composer.remove(flag) }.buttonStyle(.bordered)
-                Button("I said this") { composer.confirm(flag) }.buttonStyle(.bordered)
+                if message.remove {
+                    Button("Remove") { composer.remove(flag) }.buttonStyle(.bordered)
+                }
+                Button(message.confirm) { composer.confirm(flag) }.buttonStyle(.bordered)
             }
         }
         .padding(12)

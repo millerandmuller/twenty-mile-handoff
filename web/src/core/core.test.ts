@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import checkTests from "../../../shared/check-tests.json";
 import parseTests from "../../../shared/parse-tests.json";
 import scenarios from "../../../shared/scenarios/scenarios.json";
-import { checkAlert, canonicalize, sourceText } from "./check";
+import { checkAlert, checkDraft, canonicalize, flagId, flagMessage, sourceText, type Flag } from "./check";
 import { alertTypeLabel, type AlertFields } from "./format";
 import { parseAlertOutput } from "./parse";
 import { buildPrompt, noteTooLong } from "./prompt";
@@ -14,6 +14,19 @@ describe("check (shared vectors)", () => {
       expect(flags.map((f) => `${f.field}:${f.kind}:${f.text}`)).toEqual(c.flags);
     });
   }
+});
+
+describe("check in both directions (shared vectors)", () => {
+  for (const c of checkTests.draft) {
+    it(c.name, () => {
+      expect(checkDraft(c.fields as AlertFields, alertTypeLabel(c.alertType), c.note).map(flagId)).toEqual(c.flags);
+    });
+  }
+  it("has words for every kind of flag", () => {
+    const flag: Flag = { field: "note", kind: "missing", text: "glucose 112" };
+    expect(flagMessage(flag, "").title).toBe("“glucose 112” is not in the alert.");
+    expect(flagMessage({ field: "vitalSigns", kind: "number", text: "210" }, "Vital signs").title).toBe("“210” in Vital signs.");
+  });
 });
 
 describe("parse (shared vectors)", () => {
@@ -30,6 +43,7 @@ describe("canonicalize", () => {
     expect(canonicalize("12-lead")).toEqual(["12", "lead", "ecg"]);
     expect(canonicalize("o2 sat 93%")).toEqual(["pulse", "oximetry", "93"]);
     expect(canonicalize("facial droop R")).toEqual(["facial", "droop", "right"]);
+    expect(canonicalize("60s male, 60 mins")).toEqual(["60s", "male", "60", "minutes"]);
   });
 });
 

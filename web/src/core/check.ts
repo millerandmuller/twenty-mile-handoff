@@ -1,15 +1,34 @@
-// The check "only what she said": every number and listed term in the alert
-// must appear in the medic's own input (alert type + note), after both are
-// normalized with the shared synonyms. Rules: shared/check-rules.json.
+// The check, in two directions. Rules: shared/check-rules.json.
+// "Only what she said": every number and listed term in the alert must appear in the medic's
+// own input (alert type + note); a negation must stand next to the same word as in her note;
+// a field must not hold label words alone; vital signs sit in Vital signs, each with its label.
+// "Everything she said": every number and listed term in her note must appear in the alert.
+// Both texts are normalized with the shared synonyms first.
 import rulesJson from "../../../shared/check-rules.json";
 import { FIELDS, type AlertFields, type FieldKey } from "./format";
 
-export type FlagKind = "number" | "term";
+export type FlagKind = "number" | "term" | "label" | "place" | "unlabelled" | "missing";
 
+/** `field` is "note" for a value she said that is missing from the alert. */
 export interface Flag {
-  field: FieldKey;
+  field: FieldKey | "note";
   kind: FlagKind;
   text: string;
+}
+
+export const flagId = (f: Flag): string => `${f.field}:${f.kind}:${f.text}`;
+
+export interface FlagMessage {
+  title: string;
+  detail: string;
+  confirm: string;
+  remove: boolean;
+}
+
+/** The words shown for a flag; the same on both clients. */
+export function flagMessage(flag: Flag, fieldLabel: string): FlagMessage {
+  const m = rulesJson.messages[flag.kind];
+  return { ...m, title: m.title.replace("{field}", () => fieldLabel).replace("{text}", () => flag.text) };
 }
 
 interface Phrase {
@@ -17,8 +36,9 @@ interface Phrase {
   canonical: string[];
 }
 
-const NUMBER = /^[0-9]+(?:[.:][0-9]+)*$/;
-const TOKEN = /[0-9]+(?:[.:][0-9]+)*|[a-z0-9]+/g;
+// "70s" is one number token, so an age band never matches the bare number "70".
+export const NUMBER = /^[0-9]+(?:[.:][0-9]+)*s?$/;
+const TOKEN = /[0-9]+(?:[.:][0-9]+)*s(?![a-z0-9])|[0-9]+(?:[.:][0-9]+)*|[a-z0-9]+/g;
 
 /** NFKC folds fullwidth digits and letters to ASCII on both platforms, then lowercases. */
 function fold(text: string): string {
@@ -69,6 +89,9 @@ const TERMS: string[][] = rulesJson.terms
   .filter((t) => t.length > 0)
   .sort((a, b) => b.length - a.length);
 const NOT_STATED_VALUES = new Set(rulesJson.notStatedValues.map((v) => v.trim().toLowerCase()));
+const NEGATIONS = new Set(rulesJson.negations);
+const VITALS: string[][] = rulesJson.vitals.map(tokenize);
+const LABEL_TOKENS = new Set([...rulesJson.labelWords, ...rulesJson.vitals].flatMap(tokenize));
 
 export function isNotStatedValue(value: string): boolean {
   return NOT_STATED_VALUES.has(value.trim().toLowerCase());
@@ -114,9 +137,52 @@ export function sourceText(alertTypeLabel: string, note: string): string {
   return `${alertTypeLabel}. ${note}`;
 }
 
+/** The parts of a field value, split on ";" and ",". */
+function subItems(value: string): string[] {
+  return value.split(/[;,]/).map((i) => i.trim()).filter((i) => i.length > 0);
+}
+
+const hasVital = (tokens: string[]) => VITALS.some((v) => containsSequence(tokens, v));
+
+function countSequence(haystack: string[], needle: string[]): number {
+  let count = 0;
+  for (let i = 0; i + needle.length <= haystack.length; ) {
+    if (matchesAt(haystack, i, needle)) {
+      count += 1;
+      i += needle.length;
+    } else i += 1;
+  }
+  return count;
+}
+
+const LABEL_GAP: number = rulesJson.labelGap;
+
+/** True when her input gives this number to this vital sign ("SBP 178", "GCS is 14"). */
+function labelledIn(source: string[], vital: string[], number: string): boolean {
+  for (let i = 0; i + vital.length <= source.length; i++) {
+    if (!matchesAt(source, i, vital)) continue;
+    for (let k = 0; k <= LABEL_GAP; k++) {
+      const t = source[i + vital.length + k];
+      if (t === number) return true;
+      if (t === undefined || NUMBER.test(t)) break;
+    }
+  }
+  return false;
+}
+
+/** Numbers that follow a vital-sign label which her input gives a different number ("SBP 58" for "SBP 104, pulse 58"). */
+function swappedNumbers(itemTokens: string[], source: string[]): string[] {
+  const swapped: string[] = [];
+  itemTokens.forEach((t, j) => {
+    if (!NUMBER.test(t)) return;
+    const labels = VITALS.filter((v) => j >= v.length && matchesAt(itemTokens, j - v.length, v));
+    if (labels.length > 0 && !labels.some((v) => labelledIn(source, v, t))) swapped.push(t);
+  });
+  return swapped;
+}
+
 function checkField(field: FieldKey, value: string, source: string[], sourceNumbers: Set<string>): Flag[] {
   if (isNotStatedValue(value)) return [];
-  const tokens = canonicalize(value);
   const flags: Flag[] = [];
   const seen = new Set<string>();
   const add = (kind: FlagKind, text: string) => {
@@ -125,10 +191,34 @@ function checkField(field: FieldKey, value: string, source: string[], sourceNumb
     seen.add(id);
     flags.push({ field, kind, text });
   };
+  // Shape of each part: a label with no value, a vital sign outside Vital signs, or a part of
+  // Vital signs with no vital-sign label (a bare number, or something that is not a vital sign).
+  // A label-only part gets that one flag; its words are not checked again as terms.
+  const tokens: string[] = [];
+  for (const item of subItems(value)) {
+    const itemTokens = canonicalize(item);
+    if (itemTokens.length === 0 || isNotStatedValue(item)) continue;
+    if (itemTokens.every((t) => LABEL_TOKENS.has(t))) {
+      add("label", item);
+      continue;
+    }
+    if (field === "vitalSigns" && !hasVital(itemTokens)) add("unlabelled", item);
+    else if (field !== "vitalSigns" && hasVital(itemTokens) && itemTokens.some((t) => NUMBER.test(t))) add("place", item);
+    for (const n of swappedNumbers(itemTokens, source)) add("number", n);
+    tokens.push(...itemTokens, "|");
+  }
   let i = 0;
   while (i < tokens.length) {
     if (NUMBER.test(tokens[i])) {
       if (!sourceNumbers.has(tokens[i])) add("number", tokens[i]);
+      i += 1;
+      continue;
+    }
+    if (NEGATIONS.has(tokens[i])) {
+      // "no injuries" is hers only if she said "no" next to the same word.
+      const before = i > 0 && containsSequence(source, [tokens[i - 1], tokens[i]]);
+      const after = i + 1 < tokens.length && containsSequence(source, [tokens[i], tokens[i + 1]]);
+      if (!before && !after) add("term", tokens[i]);
       i += 1;
       continue;
     }
@@ -143,10 +233,97 @@ function checkField(field: FieldKey, value: string, source: string[], sourceNumb
   return flags;
 }
 
+/** Only what she said: values and shapes in the alert that her input does not support. */
 export function checkAlert(fields: AlertFields, source: string): Flag[] {
   const sourceTokens = canonicalize(source);
   const sourceNumbers = new Set(sourceTokens.filter((t) => NUMBER.test(t)));
   return FIELDS.flatMap((f) => checkField(f.key, fields[f.key], sourceTokens, sourceNumbers));
+}
+
+const MISSING_GAP: number = rulesJson.missingGap;
+
+/**
+ * Everything she said: numbers and listed terms of the note must be in the alert at least as often
+ * as she said them (a side said twice must be there twice), and a negation of hers must still stand
+ * next to the same word. Neighbouring missing values become one flag, in her own words ("glucose 112").
+ */
+export function checkMissing(fields: AlertFields, note: string): Flag[] {
+  const alert: string[] = [];
+  for (const f of FIELDS) {
+    if (!isNotStatedValue(fields[f.key])) alert.push(...canonicalize(fields[f.key]), "|");
+  }
+  const groups = canonicalGroups(note);
+  const tokens: string[] = [];
+  const groupOf: number[] = [];
+  groups.forEach((g, index) => {
+    for (const t of g.canonical) {
+      tokens.push(t);
+      groupOf.push(index);
+    }
+  });
+  // Per group: undefined = not a checked value, true = missing, false = present.
+  const missing = new Array<boolean | undefined>(groups.length).fill(undefined);
+  const mark = (from: number, to: number, isMissing: boolean) => {
+    for (let g = groupOf[from]; g <= groupOf[to]; g++) missing[g] = missing[g] === true || isMissing;
+  };
+  const said = new Map<string, number>();
+  /** True when the alert holds this value fewer times than she has said it so far. */
+  const short = (value: string[]) => {
+    const key = value.join(" ");
+    const count = (said.get(key) ?? 0) + 1;
+    said.set(key, count);
+    return countSequence(alert, value) < count;
+  };
+  let i = 0;
+  while (i < tokens.length) {
+    if (NEGATIONS.has(tokens[i])) {
+      const before = i > 0 && containsSequence(alert, [tokens[i - 1], tokens[i]]);
+      const after = i + 1 < tokens.length && containsSequence(alert, [tokens[i], tokens[i + 1]]);
+      if (!before && !after) mark(i, Math.min(i + 1, tokens.length - 1), true);
+      i += 1;
+      continue;
+    }
+    const term = TERMS.find((t) => matchesAt(tokens, i, t));
+    if (term) {
+      mark(i, i + term.length - 1, short(term));
+      i += term.length;
+    } else {
+      if (NUMBER.test(tokens[i])) mark(i, i, short([tokens[i]]));
+      i += 1;
+    }
+  }
+  const flags: Flag[] = [];
+  const seen = new Set<string>();
+  const sameLength = fold(note).length === note.length;
+  let g = 0;
+  while (g < groups.length) {
+    if (missing[g] !== true) {
+      g += 1;
+      continue;
+    }
+    let end = g;
+    for (let next = g + 1; next < groups.length && next - end <= MISSING_GAP + 1; next++) {
+      // One flag per statement: never join across a sentence end or a semicolon.
+      if (/[.;]\s|\n/.test(fold(note).slice(groups[next - 1].end, groups[next].start))) break;
+      if (missing[next] === true) end = next;
+      else if (missing[next] === false) break;
+    }
+    // Offsets belong to the normalized text; if normalizing changed the length, quote the normalized words.
+    const text = sameLength
+      ? note.slice(groups[g].start, groups[end].end)
+      : groups.slice(g, end + 1).flatMap((x) => x.canonical).join(" ");
+    if (!seen.has(text)) {
+      seen.add(text);
+      flags.push({ field: "note", kind: "missing", text });
+    }
+    g = end + 1;
+  }
+  return flags;
+}
+
+/** Both directions: what the review screen shows and what blocks sending. */
+export function checkDraft(fields: AlertFields, alertTypeLabel: string, note: string): Flag[] {
+  return [...checkAlert(fields, sourceText(alertTypeLabel, note)), ...checkMissing(fields, note)];
 }
 
 /**

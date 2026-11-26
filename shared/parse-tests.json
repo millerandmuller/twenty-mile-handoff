@@ -144,6 +144,22 @@
         "testsTreatment": "not stated",
         "trend": "not stated"
       }
+    },
+    {
+      "name": "the chief complaint keeps what Present condition repeats; a repeat of it in Present condition is dropped",
+      "output": "ETA: 25 min\nALERT: STEMI alert\nAGE AND SEX: 50s male\nCHIEF COMPLAINT: chest pain 20 min, radiating L arm\nPRESENT CONDITION: chest pain 20 min, radiating L arm\nVITAL SIGNS: SBP 136; pulse 92\nECG: not stated\nRELEVANT HISTORY: not stated\nTESTS AND TREATMENT: not stated\nTREND: pain improving",
+      "fields": {
+        "eta": "25 min",
+        "alert": "STEMI alert",
+        "ageSex": "50s male",
+        "chiefComplaint": "chest pain 20 min, radiating L arm",
+        "presentCondition": "not stated",
+        "vitalSigns": "SBP 136; pulse 92",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "pain improving"
+      }
     }
   ]
 }

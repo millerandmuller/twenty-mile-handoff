@@ -15,7 +15,8 @@ The dead zone is working time. The model's task is short and structured: turn a 
 
 | Principle | What the product does |
 |---|---|
-| Only what she said | The model restructures her words and adds nothing. A deterministic check flags every number and listed clinical term in the alert that is not in her input, and sending is blocked until she removes it or confirms "I said this". |
+| Only what she said | The model restructures her words and adds nothing. A deterministic check flags every number and listed clinical term in the alert that is not in her input, a "no" or "unknown" she did not say, a field that holds only a label, and a vital sign without its label or outside Vital signs. Sending is blocked until she removes it or confirms it. |
+| Everything she said | The same check runs the other way: a number or listed term from her note that is in no field is shown in her own words ("glucose 112" is not in the alert), and sending is blocked until she types it in or decides to leave it out. |
 | The dead zone is working time | On-device is the primary model. Firestore offline persistence keeps written alerts as pending writes: "Queued: 1" is Firestore's own pending-write state, and the alert sends itself on reconnect. |
 | No identifiers, by design | There is no field for name, birth date or address. The alert carries an age band and sex. |
 | Every alert shows which model wrote it | The badge comes from the SDK's inference source (`response.inferenceSource` on web, `rawResponse.modelVersion` on iOS). |
@@ -26,7 +27,7 @@ The dead zone is working time. The model's task is short and structured: turn a 
 |---|---|---|
 | Dictation | Apple on-device speech recognition (`requiresOnDeviceRecognition`). This is speech-to-text, not generative inference. | none (typed input) |
 | Writing the alert | **Firebase AI Logic** `HybridModel`: Apple Foundation Models on device as primary, Gemini in the cloud as secondary after consent | **Firebase AI Logic** hybrid mode: Gemini Nano on device (`ONLY_ON_DEVICE` before consent, `PREFER_ON_DEVICE` after) |
-| Check "only what she said" | `HandoffCore` (Swift) | `src/core/check.ts` |
+| Check, both directions | `HandoffCore` (Swift) | `src/core/check.ts` |
 | Queue and send | Firestore with persistent cache | Firestore with persistent local cache |
 | Cloud fallback policy | Remote Config, real-time | Remote Config, real-time (`onConfigUpdate`) |
 | Abuse protection | App Check (App Attest; debug provider in development) | App Check (reCAPTCHA Enterprise; debug token on localhost) |
@@ -42,12 +43,26 @@ The dead zone is working time. The model's task is short and structured: turn a 
 Both clients bundle the same files from [`shared/`](shared):
 
 - `alert-format.json`: the ten fields in protocol order
-- `prompts/alert-prompt.txt`: the prompt, about 520 tokens with a note and the answer (the cap is 1,500)
-- `check-rules.json`: synonyms (for example "pulse ox" and "pulse oximetry") and the listed terms the check watches
+- `prompts/alert-prompt.txt`: the prompt with one worked example, about 700 tokens with a note and the answer (the cap is 1,500)
+- `check-rules.json`: synonyms (for example "pulse ox" and "pulse oximetry"), the listed terms the check watches, negations, vital-sign labels, and the words shown for each kind of flag
 - `check-tests.json`, `parse-tests.json`: test vectors that **both** implementations must pass
 - `scenarios/scenarios.json`: the three curated scenarios (stroke, trauma, STEMI)
 
 The model answers in labelled lines that the app parses, rather than JSON. On iOS, hybrid structured output is not documented yet, and the same prompt must run on both platforms.
+
+On the iPhone the request uses greedy sampling (`FirebaseAI.GenerationOptions(sampling: .greedy)`), so the same note gives the same alert. With the default random sampling the Apple model invented a value in some runs; the check caught those, but a repeatable answer is the better start.
+
+### Measuring the on-device models
+
+The raw answers of both on-device models can be collected without tapping through the app, and scored with the shared parser and check:
+
+```bash
+ios/scripts/measure-ios.sh out-ios.json 5        # connected, unlocked iPhone: builds, installs, runs each scenario 5 times
+# Chrome: with "npm run dev" running, open http://localhost:5173/measure.html?runs=5 and save the JSON it shows
+(cd web && npx vite-node scripts/score-outputs.ts ../out-ios.json)
+```
+
+The iPhone runner is compiled into Debug builds only (`-measure <runs>` launch argument). The score counts, per scenario, the runs that are clean, the runs the check blocks, and the runs with a fault that no flag reports (the number that has to stay at zero).
 
 ## Reproduce
 
@@ -58,7 +73,7 @@ Built on macOS 26.5 (Apple M4) with Xcode 26.2 and Node 25. On-device inference 
 ```bash
 cd web
 npm install
-npm test          # 43 tests: check, parser, prompt, time (shared vectors)
+npm test          # check, parser, prompt, edit, time (shared vectors)
 npm run dev       # http://localhost:5173 (board), /compose.html (composer)
 ```
 
@@ -86,7 +101,8 @@ The Firebase Apple SDK is pinned to **12.19.3**. Version 13.0.0 removed `HybridM
 
 - No practicing paramedic has reviewed the product or its test cases.
 - Abbreviations such as HR, RR and BP are not sourced from a protocol.
-- The check works on numbers and on a listed vocabulary. A free-text addition outside that vocabulary is not caught. The medic confirms every alert before it is sent.
+- The check works on numbers and on a listed vocabulary, in both directions. A free-text addition outside that vocabulary is not caught, and neither is a dropped word outside it; the words of her note that reached the alert are highlighted so she can see the rest. Numbers spoken as words ("one twelve") are not matched. Units and the signs "<", ">", "+" and "-" are not compared. "No diagnosis, no severity, no advice" is a prompt rule backed by that word list, not a guarantee. The medic confirms every alert before it is sent.
+- The on-device measurements cover three curated notes on one iPhone 16 and a handful of other notes. On notes unlike the curated ones the Apple model still drops or misplaces values, and it has copied a phrase from the prompt's example; in the measured runs the check flagged each of these.
 - The ETA is what the medic states; there are no maps or vehicle tracking.
 - The dead-zone figures used in the pitch describe one county (CISA REMCDP fact sheet, Gunnison County, Colorado).
 

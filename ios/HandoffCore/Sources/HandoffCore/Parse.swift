@@ -63,7 +63,8 @@ public struct AlertParser: Sendable {
     }
 
     /// Mirrors tidy() in web/src/core/parse.ts: drops items that say nothing, and keeps a fact
-    /// repeated in two fields only in the later one. Only removes; never adds or rewords.
+    /// repeated in two fields only in the later one (the chief complaint keeps its items instead).
+    /// Only removes; never adds or rewords.
     private func tidy(_ raw: [String: String]) -> AlertFields {
         var fields = format.emptyFields()
         var split: [String: FieldItems] = [:]
@@ -75,13 +76,16 @@ public struct AlertParser: Sendable {
         }
         for (index, f) in format.fields.enumerated() {
             guard let own = split[f.key] else { continue }
-            // The ETA and the alert type are never removed as repeats: they anchor the card.
-            if f.key == "eta" || f.key == "alert" {
+            // The ETA, the alert type and the chief complaint are never removed as repeats: they anchor the card.
+            if f.key == "eta" || f.key == "alert" || f.key == "chiefComplaint" {
                 fields[f.key] = own.items.isEmpty ? format.notStated : own.items.joined(separator: own.separator == ";" ? "; " : ", ")
                 continue
             }
             var later = Set<String>()
-            for g in format.fields.dropFirst(index + 1) {
+            // Present condition also drops what only repeats the chief complaint.
+            var others = Array(format.fields.dropFirst(index + 1))
+            if f.key == "presentCondition" { others += format.fields.filter { $0.key == "chiefComplaint" } }
+            for g in others {
                 for item in split[g.key]?.items ?? [] {
                     later.insert(itemKey(item))
                     for sub in item.components(separatedBy: ",") { later.insert(itemKey(sub)) }

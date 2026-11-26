@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "about": "Rule set for the check 'only what she said'. Both clients implement it from this file and pass shared/check-tests.json. Every number in the alert and every listed term must appear in the note. Matching runs after both texts are normalized with the synonyms below.",
+  "version": 2,
+  "about": "Rule set for the check. Both clients implement it from this file and pass shared/check-tests.json. Only what she said: every number and listed term in the alert must appear in the note; a negation must stand next to the same word as in the note; a field must not hold label words alone; vital signs belong in Vital signs, each with its label. Everything she said: every number and listed term in the note must appear in the alert. Matching runs after both texts are normalized with the synonyms below.",
   "synonyms": {
     "right": [
       "r",
@@ -14,7 +14,10 @@
       "pulse ox",
       "spo2",
       "sp02",
-      "o2 sat"
+      "o2 sat",
+      "oxygen saturation",
+      "o2 saturation",
+      "sats"
     ],
     "last known well": [
       "lkw"
@@ -42,7 +45,8 @@
       "sbp"
     ],
     "blood pressure": [
-      "bp"
+      "bp",
+      "b/p"
     ],
     "glasgow coma scale": [
       "gcs"
@@ -53,7 +57,10 @@
       "pulse rate"
     ],
     "respiratory rate": [
-      "rr"
+      "rr",
+      "resp rate",
+      "respirations",
+      "resps"
     ],
     "minutes": [
       "min",
@@ -87,6 +94,9 @@
       "no change",
       "no changes",
       "not changed"
+    ],
+    "temperature": [
+      "temp"
     ]
   },
   "terms": [
@@ -211,7 +221,99 @@
     "rising",
     "resolved",
     "better",
-    "deteriorating"
+    "deteriorating",
+    "onset",
+    "duration",
+    "given",
+    "attempted",
+    "done",
+    "applied",
+    "refused",
+    "fever",
+    "confusion",
+    "confused",
+    "diabetes",
+    "diabetic",
+    "penicillin",
+    "allergy",
+    "allergies",
+    "copd",
+    "asthma",
+    "pain",
+    "fall",
+    "laceration",
+    "burn",
+    "bleeding",
+    "vomiting",
+    "nausea",
+    "pregnant",
+    "wrist",
+    "arm",
+    "leg",
+    "hip",
+    "neck",
+    "back",
+    "daughter",
+    "son",
+    "husband",
+    "wife",
+    "family",
+    "bystander",
+    "sick",
+    "sinus",
+    "cincinnati stroke scale",
+    "elevation",
+    "depression",
+    "ischemic",
+    "hemorrhagic",
+    "emergent",
+    "serious",
+    "abnormal",
+    "life threatening",
+    "acute",
+    "mi",
+    "heart attack",
+    "fibrillation",
+    "cardiac",
+    "hypertensive",
+    "crushing",
+    "team",
+    "ct",
+    "scanner",
+    "ready",
+    "uninjured",
+    "absent",
+    "withheld",
+    "declined",
+    "nothing",
+    "afebrile",
+    "found",
+    "gtn",
+    "ketamine",
+    "dextrose",
+    "glucagon",
+    "txa",
+    "lidocaine",
+    "midazolam",
+    "diazepam",
+    "salbutamol",
+    "dexamethasone",
+    "hydrocortisone",
+    "paracetamol",
+    "acetaminophen",
+    "ibuprofen",
+    "insulin",
+    "labetalol",
+    "metoprolol",
+    "magnesium",
+    "norepinephrine",
+    "clopidogrel",
+    "ticagrelor",
+    "mmhg",
+    "kpa",
+    "mmol",
+    "hours",
+    "seconds"
   ],
   "notStatedValues": [
     "not stated",
@@ -221,5 +323,98 @@
     "unknown",
     "-",
     ""
-  ]
+  ],
+  "negations": [
+    "no",
+    "not",
+    "none",
+    "unknown",
+    "denies",
+    "denied",
+    "without",
+    "never",
+    "nil"
+  ],
+  "vitals": [
+    "systolic blood pressure",
+    "blood pressure",
+    "heart rate",
+    "pulse oximetry",
+    "glasgow coma scale",
+    "blood glucose",
+    "respiratory rate",
+    "temperature"
+  ],
+  "labelWords": [
+    "onset",
+    "duration",
+    "last known well",
+    "injuries",
+    "injury",
+    "complaint",
+    "chief complaint",
+    "mechanism",
+    "mechanism of injury",
+    "findings",
+    "history",
+    "relevant history",
+    "allergies",
+    "allergy",
+    "medications",
+    "meds",
+    "tests",
+    "treatment",
+    "trend",
+    "vital signs",
+    "vitals",
+    "age",
+    "sex",
+    "reading",
+    "rhythm",
+    "present condition",
+    "or",
+    "and",
+    "of",
+    "the"
+  ],
+  "missingGap": 1,
+  "messages": {
+    "number": {
+      "title": "“{text}” in {field}.",
+      "detail": "This value is not in what you said.",
+      "confirm": "I said this",
+      "remove": true
+    },
+    "term": {
+      "title": "“{text}” in {field}.",
+      "detail": "This is not in what you said.",
+      "confirm": "I said this",
+      "remove": true
+    },
+    "label": {
+      "title": "“{text}” in {field}.",
+      "detail": "This is a label with no value.",
+      "confirm": "Keep it",
+      "remove": true
+    },
+    "place": {
+      "title": "“{text}” in {field}.",
+      "detail": "This is a vital sign. It belongs in Vital signs.",
+      "confirm": "Keep it here",
+      "remove": true
+    },
+    "unlabelled": {
+      "title": "“{text}” in {field}.",
+      "detail": "This has no vital-sign label, or it is not a vital sign.",
+      "confirm": "Keep it",
+      "remove": true
+    },
+    "missing": {
+      "title": "“{text}” is not in the alert.",
+      "detail": "You said it. Type it into a field, or leave it out.",
+      "confirm": "Leave it out",
+      "remove": false
+    }
+  },
+  "labelGap": 2
 }

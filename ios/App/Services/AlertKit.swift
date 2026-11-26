@@ -23,7 +23,7 @@ struct AlertKit: Sendable {
         let note: String
     }
 
-    private struct ScenarioFile: Decodable { let scenarios: [Scenario] }
+    struct ScenarioFile: Decodable { let scenarios: [Scenario] }
 
     private struct AIConfig: Decodable {
         struct RemoteConfig: Decodable { let cloudFallbackKey: String; let cloudFallbackDefault: Bool }

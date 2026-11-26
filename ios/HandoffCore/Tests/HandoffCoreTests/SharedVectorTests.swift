@@ -20,6 +20,7 @@ final class SharedVectorTests: XCTestCase {
     private struct CheckCases: Decodable {
         struct Case: Decodable { let name: String; let alertType: String; let note: String; let fields: [String: String]; let flags: [String] }
         let cases: [Case]
+        let draft: [Case]
     }
 
     private struct ParseCases: Decodable {
@@ -43,6 +44,21 @@ final class SharedVectorTests: XCTestCase {
         }
     }
 
+    func testDraftVectors() throws {
+        let (format, checker) = try load()
+        let cases = try JSONDecoder().decode(CheckCases.self, from: data("check-tests.json")).draft
+        XCTAssertGreaterThan(cases.count, 0)
+        for c in cases {
+            let flags = checker.checkDraft(c.fields, format: format, alertTypeLabel: format.alertTypeLabel(c.alertType), note: c.note)
+            XCTAssertEqual(flags.map(\.id), c.flags, c.name)
+        }
+        let missing = Flag(field: Flag.noteField, kind: .missing, text: "glucose 112")
+        XCTAssertEqual(checker.message(for: missing, fieldLabel: "").title, "“glucose 112” is not in the alert.")
+        XCTAssertFalse(checker.message(for: missing, fieldLabel: "").remove)
+        let number = Flag(field: "vitalSigns", kind: .number, text: "210")
+        XCTAssertEqual(checker.message(for: number, fieldLabel: "Vital signs").title, "“210” in Vital signs.")
+    }
+
     func testParseVectors() throws {
         let (format, checker) = try load()
         let parser = AlertParser(format: format, checker: checker)
@@ -59,6 +75,7 @@ final class SharedVectorTests: XCTestCase {
         XCTAssertEqual(checker.canonicalize("12-lead"), ["12", "lead", "ecg"])
         XCTAssertEqual(checker.canonicalize("o2 sat 93%"), ["pulse", "oximetry", "93"])
         XCTAssertEqual(checker.canonicalize("facial droop R"), ["facial", "droop", "right"])
+        XCTAssertEqual(checker.canonicalize("60s male, 60 mins"), ["60s", "male", "60", "minutes"])
     }
 
     private struct EditCases: Decodable {

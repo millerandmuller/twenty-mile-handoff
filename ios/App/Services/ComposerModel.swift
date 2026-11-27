@@ -156,6 +156,8 @@ final class ComposerModel {
     func canOfferRewrite(_ d: Draft, online: Bool, cloudPolicy: Bool) -> Bool {
         d.source == .onDevice && online && cloudPolicy && !writing
             && d.cloudError.isEmpty
+            // The model's own draft was flagged; values she typed in herself do not bring the offer.
+            && d.trace.contains { $0.source == AlertWriter.Source.onDevice.rawValue && $0.flags > 0 }
             && !unresolvedFlags(d).isEmpty && !d.trace.contains { $0.source == AlertWriter.Source.inCloud.rawValue }
     }
 

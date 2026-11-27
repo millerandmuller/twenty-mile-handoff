@@ -89,10 +89,37 @@ public struct Checker: Sendable {
         messages = rules.messages
     }
 
-    public func message(for flag: Flag, fieldLabel: String) -> FlagMessage {
+    /// The words shown for a flag. With the field's value, a flagged term is quoted as it stands in the alert
+    /// ("12-lead", not the normalized "ecg"), so she sees which word is meant.
+    public func message(for flag: Flag, fieldLabel: String, fieldValue: String? = nil) -> FlagMessage {
         var m = messages[flag.kind.rawValue] ?? FlagMessage(title: "“{text}”", detail: "", confirm: "Keep it", remove: false)
-        m.title = m.title.replacingOccurrences(of: "{field}", with: fieldLabel).replacingOccurrences(of: "{text}", with: flag.text)
+        let text = fieldValue.map { quote(in: $0, flagText: flag.text) } ?? flag.text
+        m.title = m.title.replacingOccurrences(of: "{field}", with: fieldLabel).replacingOccurrences(of: "{text}", with: text)
         return m
+    }
+
+    /// The words of a field value that a flag's normalized text came from: "ecg" in "12-lead done" is "12-lead",
+    /// "systolic blood pressure" in "SBP 178" is "SBP". Falls back to the flag's text. Vectors: shared/edit-tests.json.
+    public func quote(in value: String, flagText: String) -> String {
+        let needle = Checker.tokenize(flagText)
+        let folded = value.precomposedStringWithCompatibilityMapping.lowercased()
+        guard !needle.isEmpty, (folded as NSString).length == (value as NSString).length else { return flagText }
+        let groups = canonicalGroups(value)
+        var tokens: [String] = []
+        var groupOf: [Int] = []
+        for (i, g) in groups.enumerated() {
+            for t in g.canonical {
+                tokens.append(t)
+                groupOf.append(i)
+            }
+        }
+        guard needle.count <= tokens.count else { return flagText }
+        for i in 0...(tokens.count - needle.count) where Checker.matches(tokens, at: i, needle) {
+            let start = groups[groupOf[i]].start
+            let end = groups[groupOf[i + needle.count - 1]].end
+            return (value as NSString).substring(with: NSRange(location: start, length: end - start))
+        }
+        return flagText
     }
 
     // MARK: tokens
@@ -360,8 +387,10 @@ public struct Checker: Sendable {
     /// Canonical tokens of the alert, used to highlight which of her words made it in.
     public func usedSourceTokens(_ fields: AlertFields) -> Set<String> {
         var used = Set<String>()
-        for value in fields.values where !isNotStated(value) {
+        for (key, value) in fields where !isNotStated(value) {
             used.formUnion(canonicalize(value))
+            // "ETA 35 min": the label word she said reached the alert as the ETA line.
+            if key == "eta" { used.insert("eta") }
         }
         return used
     }

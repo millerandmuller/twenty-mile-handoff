@@ -22,6 +22,32 @@ export function countdownText(arrival: Date | null, now: Date): string {
   return `Arrives in ${m}:${s}`;
 }
 
+/** An alert without a stated ETA can be updated for this long after it was written. */
+export const UPDATE_WINDOW_WITHOUT_ETA_MINUTES = 120;
+
+/** The arrival the card counts down to: the latest update that states an ETA, else the alert's own. */
+export function currentArrival(
+  alert: { writtenAt: Date; etaMinutes: unknown },
+  updates: { writtenAt: Date; etaMinutes: unknown }[],
+): Date | null {
+  const withEta = [...updates].reverse().find((u) => u.etaMinutes !== null && u.etaMinutes !== undefined);
+  return withEta ? arrivalAt(withEta.writtenAt, withEta.etaMinutes) : arrivalAt(alert.writtenAt, alert.etaMinutes);
+}
+
+/**
+ * "Update" is offered only while the stated arrival has not passed. Without any stated ETA, for
+ * UPDATE_WINDOW_WITHOUT_ETA_MINUTES after the alert was written. Vectors: shared/eta-tests.json.
+ */
+export function canUpdate(
+  alert: { writtenAt: Date; etaMinutes: unknown },
+  updates: { writtenAt: Date; etaMinutes: unknown }[],
+  now: Date,
+): boolean {
+  const arrival = currentArrival(alert, updates);
+  const until = arrival ?? new Date(alert.writtenAt.getTime() + UPDATE_WINDOW_WITHOUT_ETA_MINUTES * 60_000);
+  return now.getTime() < until.getTime();
+}
+
 /** Whole minutes between writing on the phone and the server receiving it. */
 export function minutesWithoutSignal(writtenAt: Date, receivedAt: Date | null): number {
   if (!receivedAt) return 0;

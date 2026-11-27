@@ -31,7 +31,7 @@ struct SignInView: View {
             .buttonStyle(.borderedProminent)
             .disabled(busy || email.isEmpty || password.isEmpty)
             if !app.session.error.isEmpty {
-                Text(app.session.error).foregroundStyle(.red)
+                Text(app.session.error).foregroundStyle(Color.flagRed)
             }
             Spacer()
         }

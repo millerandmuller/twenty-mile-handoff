@@ -4,6 +4,7 @@ import SwiftUI
 struct ComposerView: View {
     @Environment(AppModel.self) private var app
     @Bindable var composer: ComposerModel
+    @FocusState private var noteFocused: Bool
 
     private let columns = [GridItem(.flexible()), GridItem(.flexible())]
 
@@ -23,10 +24,10 @@ struct ComposerView: View {
                     scenarioMenu
                     writeButton
                     if !composer.error.isEmpty {
-                        Text(composer.error).foregroundStyle(.red)
+                        Text(composer.error).foregroundStyle(Color.flagRed)
                     }
                     if !app.store.rejection.isEmpty {
-                        Text(app.store.rejection).foregroundStyle(.red)
+                        Text(app.store.rejection).foregroundStyle(Color.flagRed)
                     }
                     SentList { alert in
                         app.dictation.stop()
@@ -36,7 +37,11 @@ struct ComposerView: View {
                 }
                 .padding(16)
             }
+            .scrollDismissesKeyboard(.immediately)
           }
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarBackground(Color(uiColor: .systemBackground), for: .navigationBar)
+            .sensoryFeedback(.impact(weight: .light), trigger: app.store.acknowledgements) // "Acknowledged" arrived
             .navigationTitle("Unit \(app.session.unitId)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -87,6 +92,7 @@ struct ComposerView: View {
         VStack(alignment: .leading, spacing: 8) {
             ZStack(alignment: .topLeading) {
                 TextEditor(text: $composer.note)
+                    .focused($noteFocused)
                     .disabled(composer.writing) // the check compares against exactly what the model saw
                     .frame(minHeight: 150)
                     .padding(6)
@@ -172,6 +178,7 @@ struct ComposerView: View {
     private var writeButton: some View {
         Button {
             app.dictation.stop()
+            noteFocused = false // the keyboard is closed when the review and, after it, the list come up
             Task { await composer.write(online: app.connectivity.online, cloudPolicy: app.policy.cloudFallbackEnabled) }
         } label: {
             Text(composer.writingInCloud ? "Writing in the cloud" : composer.writing ? "Writing on device" : (composer.updating == nil ? "Write alert" : "Write update"))
@@ -193,7 +200,7 @@ struct StatusHeader: View {
             HStack {
                 Text(app.connectivity.online ? "Online" : "No signal")
                     .fontWeight(.semibold)
-                    .foregroundStyle(app.connectivity.online ? .green : .orange)
+                    .foregroundStyle(app.connectivity.online ? Color.okGreen : Color.warnOrange)
                 Spacer()
                 Text("Queued: \(app.store.queued)")
                     .font(.title2.bold().monospacedDigit())
@@ -223,6 +230,8 @@ struct SentList: View {
             if app.store.alerts.isEmpty {
                 Text("Nothing sent yet.").foregroundStyle(.secondary)
             }
+            // Re-evaluated every 30 s, so "Update" goes away when the stated arrival passes.
+            TimelineView(.periodic(from: .now, by: 30)) { context in
             ForEach(app.store.alerts) { a in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
@@ -243,12 +252,15 @@ struct SentList: View {
                                 .foregroundStyle(color(pending: u.pending, acknowledged: u.acknowledged))
                         }
                     }
-                    Button("Update") { onUpdate(a) }
-                        .buttonStyle(.bordered)
-                        .disabled(app.composer?.updating?.alertId == a.id)
+                    if app.store.canUpdate(a, now: context.date) {
+                        Button("Update") { onUpdate(a) }
+                            .buttonStyle(.bordered)
+                            .disabled(app.composer?.updating?.alertId == a.id)
+                    }
                 }
                 .padding(12)
                 .overlay(RoundedRectangle(cornerRadius: 10).stroke(.secondary.opacity(0.4)))
+            }
             }
         }
         .font(.body)
@@ -263,6 +275,6 @@ struct SentList: View {
     }
 
     private func color(pending: Bool, acknowledged: Bool) -> Color {
-        pending ? .orange : (acknowledged ? .green : .primary)
+        pending ? .warnOrange : (acknowledged ? .okGreen : .primary)
     }
 }

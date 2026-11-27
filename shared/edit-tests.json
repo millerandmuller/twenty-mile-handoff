@@ -1,5 +1,5 @@
 {
-  "about": "Shared vectors for Remove (removeFlagged) and the blank-alert guard. Both clients must pass them.",
+  "about": "Shared vectors for Remove (removeFlagged) and the blank-alert guard. Both clients must pass them, quoting a flagged term as it stands in the alert, and marking the words of her note that reached the alert.",
   "remove": [
     {
       "name": "semicolon item holding only the flagged number goes",
@@ -108,6 +108,86 @@
         "trend": "not stated"
       },
       "hasContent": false
+    }
+  ],
+  "quote": [
+    {
+      "name": "a normalized term is quoted as written (the typo case \"GCS 14.12-lead done\")",
+      "value": "12-lead done",
+      "flag": "ecg",
+      "expected": "12-lead"
+    },
+    {
+      "name": "an abbreviation is quoted as written",
+      "value": "SBP 178; GCS 14",
+      "flag": "systolic blood pressure",
+      "expected": "SBP"
+    },
+    {
+      "name": "a multi-word synonym is quoted whole",
+      "value": "pulse ox 96%",
+      "flag": "pulse oximetry",
+      "expected": "pulse ox"
+    },
+    {
+      "name": "a side is quoted as written",
+      "value": "facial droop R",
+      "flag": "right",
+      "expected": "R"
+    },
+    {
+      "name": "a term written as normalized stays",
+      "value": "aspirin given",
+      "flag": "aspirin",
+      "expected": "aspirin"
+    },
+    {
+      "name": "not found: the flag's own text",
+      "value": "oxygen given",
+      "flag": "anterior",
+      "expected": "anterior"
+    }
+  ],
+  "marking": [
+    {
+      "name": "T-01: every word of her note is marked, \"ETA\" and the alert-type words included",
+      "note": "stroke alert. 70s female. LKW 14:10 per husband. cincinnati pos: facial droop R, arm drift R, speech slurred. glucose 112 mg/dL. SBP 178, pulse ox 96%, GCS 14. 12-lead done. no change en route. ETA 35 min",
+      "fields": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      },
+      "unmarked": []
+    },
+    {
+      "name": "with only one field, the other words stay unmarked",
+      "note": "SBP 178, GCS 14. ETA 35 min",
+      "fields": {
+        "vitalSigns": "SBP 178; GCS 14"
+      },
+      "unmarked": [
+        "ETA",
+        "35",
+        "min"
+      ]
+    },
+    {
+      "name": "with only the ETA field, \"ETA 35 min\" is marked whole",
+      "note": "SBP 178. ETA 35 min",
+      "fields": {
+        "eta": "35 min"
+      },
+      "unmarked": [
+        "SBP",
+        "178."
+      ]
     }
   ]
 }

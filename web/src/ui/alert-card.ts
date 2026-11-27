@@ -1,6 +1,6 @@
 // The alert in the fixed field order, shared by the board and the composer preview.
 import { FIELDS, NOT_STATED, type AlertFields } from "../core/format";
-import { changedFields, vitalChanges } from "../core/update";
+import { changedFields, etaChange, vitalChanges } from "../core/update";
 import { modelLabel, type Platform } from "../core/trace";
 import type { AlertSource } from "../services/alerts";
 import { h } from "./dom";
@@ -13,6 +13,11 @@ export function sourceBadge(source: AlertSource, platform: Platform): HTMLElemen
 /** The measured trace line under the badge, stored with the alert. */
 export function traceLine(trace: string | undefined): HTMLElement | null {
   return trace ? h("p", { class: "trace" }, trace) : null;
+}
+
+/** On the board, the trace line only where the cloud really rewrote the draft. */
+export function boardTraceLine(trace: string | undefined): HTMLElement | null {
+  return trace && /\bCloud\b/.test(trace) ? traceLine(trace) : null;
 }
 
 /** What the card shows changed: the version before the latest update, and that update's number. */
@@ -39,6 +44,7 @@ export function fieldList(fields: AlertFields, change?: Change): HTMLElement {
       if (change && f.key === "vitalSigns" && !unstated) {
         shown = vitalChanges(change.before.vitalSigns, value).map((i) => i.text).join("; ");
       }
+      if (change && f.key === "eta" && !unstated) shown = etaChange(change.before.eta, value) ?? value;
       return [h("dt", {}, f.label, tag), h("dd", { class: unstated ? "unstated" : undefined }, shown)];
     }),
   );

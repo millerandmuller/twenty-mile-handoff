@@ -25,10 +25,14 @@ export interface FlagMessage {
   remove: boolean;
 }
 
-/** The words shown for a flag; the same on both clients. */
-export function flagMessage(flag: Flag, fieldLabel: string): FlagMessage {
+/**
+ * The words shown for a flag; the same on both clients. With the field's value, a flagged term is quoted as it
+ * stands in the alert ("12-lead", not the normalized "ecg"), so she sees which word is meant.
+ */
+export function flagMessage(flag: Flag, fieldLabel: string, fieldValue?: string): FlagMessage {
   const m = rulesJson.messages[flag.kind];
-  return { ...m, title: m.title.replace("{field}", () => fieldLabel).replace("{text}", () => flag.text) };
+  const text = fieldValue === undefined ? flag.text : quoteInField(fieldValue, flag.text);
+  return { ...m, title: m.title.replace("{field}", () => fieldLabel).replace("{text}", () => text) };
 }
 
 interface Phrase {
@@ -123,6 +127,25 @@ export function canonicalGroups(text: string): CanonicalGroup[] {
 
 export function canonicalize(text: string): string[] {
   return canonicalGroups(text).flatMap((g) => g.canonical);
+}
+
+/**
+ * The words of a field value that a flag's normalized text came from: "ecg" in "12-lead done" is "12-lead",
+ * "systolic blood pressure" in "SBP 178" is "SBP". Falls back to the flag's text. Vectors: shared/edit-tests.json.
+ */
+export function quoteInField(value: string, flagText: string): string {
+  const needle = tokenize(flagText);
+  const groups = canonicalGroups(value);
+  if (needle.length === 0 || fold(value).length !== value.length) return flagText;
+  const tokens: string[] = [];
+  const groupOf: number[] = [];
+  groups.forEach((g, i) => g.canonical.forEach((t) => (tokens.push(t), groupOf.push(i))));
+  for (let i = 0; i + needle.length <= tokens.length; i++) {
+    if (needle.every((t, j) => tokens[i + j] === t)) {
+      return value.slice(groups[groupOf[i]].start, groups[groupOf[i + needle.length - 1]].end);
+    }
+  }
+  return flagText;
 }
 
 function containsSequence(haystack: string[], needle: string[]): boolean {
@@ -333,8 +356,10 @@ export function checkDraft(fields: AlertFields, alertTypeLabel: string, note: st
 export function usedSourceTokens(fields: AlertFields): Set<string> {
   const used = new Set<string>();
   for (const f of FIELDS) {
-    if (isNotStatedValue(fields[f.key])) continue;
+    if (isNotStatedValue(fields[f.key] ?? "not stated")) continue;
     for (const t of canonicalize(fields[f.key])) used.add(t);
+    // "ETA 35 min": the label word she said reached the alert as the ETA line.
+    if (f.key === "eta") used.add("eta");
   }
   return used;
 }

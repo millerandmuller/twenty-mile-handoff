@@ -75,6 +75,12 @@ public struct AlertUpdater: Sendable {
         }
     }
 
+    /// A changed ETA as the board and the phone show it, "35 min → 15 min"; nil if it did not change.
+    public func etaChange(before: String, after: String) -> String? {
+        guard !checker.isNotStated(before), !checker.isNotStated(after), key(before) != key(after) else { return nil }
+        return "\(before) → \(after)"
+    }
+
     /// The fields whose value differs between two versions of the alert.
     public func changedFields(_ before: AlertFields, _ after: AlertFields) -> [String] {
         format.fields.map(\.key).filter { key(before[$0] ?? format.notStated) != key(after[$0] ?? format.notStated) }

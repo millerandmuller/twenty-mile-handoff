@@ -13,6 +13,7 @@ struct UnitAlert: Identifiable, Equatable {
     let acknowledged: Bool
     let fields: AlertFields
     let sourceText: String
+    let etaMinutes: Int?
 }
 
 /// An update to one of this unit's alerts: its own document, linked by `alertId`. It holds the whole
@@ -27,6 +28,8 @@ struct UnitUpdate: Identifiable, Equatable {
     let acknowledged: Bool
     let fields: AlertFields
     let sourceText: String
+    /// The ETA stated in this update; nil when it left the ETA as it was.
+    let etaMinutes: Int?
 }
 
 /// Writes alerts and updates and watches this unit's own. Offline writes stay in Firestore's
@@ -40,6 +43,16 @@ final class AlertStore {
     var rejection = ""
     /// Alerts and updates still waiting for the signal.
     var queued: Int { alerts.filter(\.pending).count + updates.filter(\.pending).count }
+    /// Goes up by one each time the board acknowledges an alert or update while the app watches (for the haptic tap).
+    private(set) var acknowledgements = 0
+    private var acknowledged: Set<String>?
+
+    private func noteAcknowledgements() {
+        let now = Set(alerts.filter(\.acknowledged).map(\.id) + updates.filter(\.acknowledged).map(\.id))
+        // The first snapshot only records what was acknowledged before; it is not news.
+        if let before = acknowledged, !now.subtracting(before).isEmpty { acknowledgements += 1 }
+        acknowledged = (acknowledged ?? []).union(now)
+    }
 
     private let collection: String
     private let updateCollection: String
@@ -64,7 +77,10 @@ final class AlertStore {
                         return
                     }
                     let rows = snapshot.documents.map(Self.alertRow)
-                    MainActor.assumeIsolated { self?.alerts = rows }
+                    MainActor.assumeIsolated {
+                        self?.alerts = rows
+                        self?.noteAcknowledgements()
+                    }
                 },
             // No order on the server: a filter on one field needs no composite index. Sorted here.
             db.collection(updateCollection)
@@ -75,7 +91,10 @@ final class AlertStore {
                         return
                     }
                     let rows = snapshot.documents.map(Self.updateRow).sorted { $0.number < $1.number }
-                    MainActor.assumeIsolated { self?.updates = rows }
+                    MainActor.assumeIsolated {
+                        self?.updates = rows
+                        self?.noteAcknowledgements()
+                    }
                 },
         ]
     }
@@ -85,6 +104,15 @@ final class AlertStore {
         listeners = []
         alerts = []
         updates = []
+        acknowledged = nil
+    }
+
+    /// "Update" is offered only while the stated arrival has not passed (shared rule, shared/eta-tests.json).
+    func canUpdate(_ alert: UnitAlert, now: Date) -> Bool {
+        AlertTime.canUpdate(
+            alertWrittenAt: alert.writtenAt, alertEta: alert.etaMinutes,
+            updates: updates(for: alert).map { (writtenAt: $0.writtenAt, etaMinutes: $0.etaMinutes) }, now: now
+        )
     }
 
     /// The updates to one alert, in order.
@@ -114,7 +142,8 @@ final class AlertStore {
             acknowledgedAt: date(d["acknowledgedAt"]),
             acknowledged: d["status"] as? String == "acknowledged",
             fields: d["fields"] as? [String: String] ?? [:],
-            sourceText: d["sourceText"] as? String ?? ""
+            sourceText: d["sourceText"] as? String ?? "",
+            etaMinutes: d["etaMinutes"] as? Int
         )
     }
 
@@ -129,7 +158,8 @@ final class AlertStore {
             acknowledgedAt: date(d["acknowledgedAt"]),
             acknowledged: d["status"] as? String == "acknowledged",
             fields: d["fields"] as? [String: String] ?? [:],
-            sourceText: d["sourceText"] as? String ?? ""
+            sourceText: d["sourceText"] as? String ?? "",
+            etaMinutes: d["etaMinutes"] as? Int
         )
     }
 

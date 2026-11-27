@@ -73,6 +73,12 @@ export function vitalChanges(before: string, after: string): ShownItem[] {
   });
 }
 
+/** A changed ETA as the board and the phone show it, "35 min → 15 min"; null if it did not change. */
+export function etaChange(before: string, after: string): string | null {
+  if (isNotStatedValue(before) || isNotStatedValue(after) || key(before) === key(after)) return null;
+  return `${before} → ${after}`;
+}
+
 /** The fields whose value differs between two versions of the alert. */
 export function changedFields(before: AlertFields, after: AlertFields): FieldKey[] {
   return FIELDS.filter((f) => key(before[f.key]) !== key(after[f.key])).map((f) => f.key);

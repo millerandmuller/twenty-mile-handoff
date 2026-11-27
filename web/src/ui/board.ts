@@ -3,10 +3,10 @@
 import type { User } from "firebase/auth";
 import type { Firestore } from "firebase/firestore";
 import { alertTypeLabel } from "../core/format";
-import { arrivalAt, countdownText, minutesWithoutSignal } from "../core/time";
+import { countdownText, currentArrival, minutesWithoutSignal } from "../core/time";
 import { acknowledgeCard, watchBoardAlerts, watchBoardUpdates, type StoredAlert, type StoredUpdate } from "../services/alerts";
 import { firebaseServices } from "../services/firebase";
-import { fieldList, sourceBadge, traceLine } from "./alert-card";
+import { boardTraceLine, fieldList, sourceBadge } from "./alert-card";
 import { clockTime, h, onlineState } from "./dom";
 import { accountName, requireRole, signOutButton } from "./session";
 
@@ -25,7 +25,7 @@ function updateLine(u: StoredUpdate): HTMLElement {
     "div",
     { class: "update-line" },
     h("p", { class: "meta" }, `Update ${u.number}, written ${clockTime(u.writtenAt)}${received} · `, sourceBadge(u.inferenceSource, u.platform), acked),
-    traceLine(u.trace),
+    boardTraceLine(u.trace),
   );
 }
 
@@ -51,10 +51,9 @@ function ackControl(db: Firestore, user: User, alert: StoredAlert, updates: Stor
   return h("div", { class: "ack-row" }, earlier, b);
 }
 
-/** The countdown is re-anchored only by an update that states a new ETA. */
+/** The countdown is re-anchored only by an update that states a new ETA (shared rule). */
 function arrivalOf(alert: StoredAlert, updates: StoredUpdate[]): Date | null {
-  const withEta = [...updates].reverse().find((u) => u.etaMinutes !== null);
-  return withEta ? arrivalAt(withEta.writtenAt, withEta.etaMinutes) : arrivalAt(alert.writtenAt, alert.etaMinutes);
+  return currentArrival(alert, updates);
 }
 
 function alertCard(db: Firestore, user: User, alert: StoredAlert, updates: StoredUpdate[], isNew: boolean): HTMLElement {
@@ -77,7 +76,7 @@ function alertCard(db: Firestore, user: User, alert: StoredAlert, updates: Store
       countdown,
     ),
     h("p", { class: "meta" }, `Unit ${alert.unitId} · ${deadZoneLine(alert)} · `, sourceBadge(alert.inferenceSource, alert.platform)),
-    traceLine(alert.trace),
+    boardTraceLine(alert.trace),
     ...updates.map(updateLine),
     fieldList(last ? last.fields : alert.fields, last ? { before, number: last.number } : undefined),
     confirmed,

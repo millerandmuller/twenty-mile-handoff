@@ -1,14 +1,101 @@
 {
-  "about": "Shared vectors for reading the ETA the medic stated, in minutes. Values outside 0 to 600 read as not stated (null).",
+  "about": "Shared vectors for reading the ETA the medic stated, in minutes. Values outside 0 to 600 read as not stated (null). \"window\": the Update action is offered only while the stated arrival (the latest update with an ETA, else the alert's) has not passed; without any ETA, for 120 minutes after writing.",
   "cases": [
-    { "eta": "35 min", "minutes": 35 },
-    { "eta": "45", "minutes": 45 },
-    { "eta": "1 hour 30 min", "minutes": 90 },
-    { "eta": "1h 15m", "minutes": 75 },
-    { "eta": "2 hours", "minutes": 120 },
-    { "eta": "not stated", "minutes": null },
-    { "eta": "half an hour", "minutes": null },
-    { "eta": "99999999999999 min", "minutes": null },
-    { "eta": "0 min", "minutes": 0 }
+    {
+      "eta": "35 min",
+      "minutes": 35
+    },
+    {
+      "eta": "45",
+      "minutes": 45
+    },
+    {
+      "eta": "1 hour 30 min",
+      "minutes": 90
+    },
+    {
+      "eta": "1h 15m",
+      "minutes": 75
+    },
+    {
+      "eta": "2 hours",
+      "minutes": 120
+    },
+    {
+      "eta": "not stated",
+      "minutes": null
+    },
+    {
+      "eta": "half an hour",
+      "minutes": null
+    },
+    {
+      "eta": "99999999999999 min",
+      "minutes": null
+    },
+    {
+      "eta": "0 min",
+      "minutes": 0
+    }
+  ],
+  "window": [
+    {
+      "name": "before the stated arrival",
+      "writtenAt": "2026-11-27T14:00:00Z",
+      "eta": 35,
+      "updates": [],
+      "now": "2026-11-27T14:30:00Z",
+      "expected": true
+    },
+    {
+      "name": "after the stated arrival",
+      "writtenAt": "2026-11-27T14:00:00Z",
+      "eta": 35,
+      "updates": [],
+      "now": "2026-11-27T14:36:00Z",
+      "expected": false
+    },
+    {
+      "name": "an update's new ETA moves the arrival",
+      "writtenAt": "2026-11-27T14:00:00Z",
+      "eta": 35,
+      "updates": [
+        {
+          "writtenAt": "2026-11-27T14:20:00Z",
+          "eta": 30
+        }
+      ],
+      "now": "2026-11-27T14:40:00Z",
+      "expected": true
+    },
+    {
+      "name": "an update without ETA keeps the alert's",
+      "writtenAt": "2026-11-27T14:00:00Z",
+      "eta": 35,
+      "updates": [
+        {
+          "writtenAt": "2026-11-27T14:20:00Z",
+          "eta": null
+        }
+      ],
+      "now": "2026-11-27T14:40:00Z",
+      "expected": false
+    },
+    {
+      "name": "no ETA: two hours after writing",
+      "writtenAt": "2026-11-27T14:00:00Z",
+      "eta": null,
+      "updates": [],
+      "now": "2026-11-27T15:59:00Z",
+      "expected": true
+    },
+    {
+      "name": "yesterday's alert",
+      "writtenAt": "2026-11-26T14:00:00Z",
+      "eta": 35,
+      "updates": [],
+      "now": "2026-11-27T14:00:00Z",
+      "expected": false
+    }
   ]
 }

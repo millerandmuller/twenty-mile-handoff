@@ -24,7 +24,7 @@ struct ReviewView: View {
                         if !draft.cloudError.isEmpty {
                             Text(draft.cloudError)
                                 .font(.body.weight(.semibold))
-                                .foregroundStyle(.red)
+                                .foregroundStyle(Color.flagRed)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .accessibilityLabel("Cloud error: \(draft.cloudError)")
                         }
@@ -45,7 +45,8 @@ struct ReviewView: View {
                         if !draft.message.isEmpty {
                             Text(draft.message).foregroundStyle(.secondary)
                         }
-                        saidPanel(draft)
+                        // An update typed by hand has no note: no empty "What you said" box.
+                        if !draft.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { saidPanel(draft) }
                         if draft.update != nil { changesPanel(draft) }
                         ForEach(flags, id: \.id) { flag in flagRow(flag) }
                         ForEach(composer.kit.format.fields) { f in
@@ -55,6 +56,7 @@ struct ReviewView: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                         Button {
+                            focused = nil // the keyboard closes on send
                             composer.send(store: app.store, unitId: app.session.unitId, unitUid: app.session.uid ?? "")
                         } label: {
                             Text("Confirm and send").font(.title3.bold()).frame(maxWidth: .infinity, minHeight: 60)
@@ -64,6 +66,15 @@ struct ReviewView: View {
                     }
                     .padding(16)
                 }
+                .scrollDismissesKeyboard(.immediately) // scrolling the alert closes the keyboard
+                // With the keyboard open, the reason for the focused field's red frame sits right above the keyboard.
+                .safeAreaInset(edge: .bottom) {
+                    if let key = focused, let flag = flags.first(where: { $0.field == key }) {
+                        pinnedFlag(flag, draft: draft)
+                    }
+                }
+                .toolbarBackground(.visible, for: .navigationBar)
+                .toolbarBackground(Color(uiColor: .systemBackground), for: .navigationBar)
                 .navigationTitle(draft.update.map { "Update \($0.number), \(composer.kit.format.alertTypeLabel(draft.alertType))" }
                     ?? composer.kit.format.alertTypeLabel(draft.alertType))
                 .navigationBarTitleDisplayMode(.inline)
@@ -102,7 +113,9 @@ struct ReviewView: View {
         let others = composer.kit.format.fields
             .filter { changed.contains($0.key) && $0.key != "vitalSigns" }
             .map { "\($0.label): \(draft.fields[$0.key] ?? "")" }
-        let lines = vitals + others + (changed.contains("vitalSigns") && vitals.isEmpty ? ["Vital signs: \(draft.fields["vitalSigns"] ?? "")"] : [])
+        let eta = composer.kit.updater.etaChange(before: base["eta"] ?? "", after: draft.fields["eta"] ?? "").map { ["ETA \($0)"] } ?? []
+        let rest = others.filter { !(changed.contains("eta") && !eta.isEmpty && $0.hasPrefix("ETA:")) }
+        let lines = eta + vitals + rest + (changed.contains("vitalSigns") && vitals.isEmpty ? ["Vital signs: \(draft.fields["vitalSigns"] ?? "")"] : [])
         return VStack(alignment: .leading, spacing: 6) {
             Text("Changes in this update").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             if lines.isEmpty {
@@ -118,19 +131,37 @@ struct ReviewView: View {
         for w in words {
             var part = AttributedString(w.text)
             if w.used {
-                part.backgroundColor = .yellow.opacity(0.35)
+                part.backgroundColor = Color.usedMark
             }
             out.append(part)
         }
         return out
     }
 
-    private func flagRow(_ flag: Flag) -> some View {
+    /// The flag's words; a flagged term is quoted as it stands in the field ("12-lead", not "ecg").
+    private func flagMessage(_ flag: Flag) -> FlagMessage {
         let label = composer.kit.format.fields.first { $0.key == flag.field }?.label ?? ""
-        let message = composer.kit.checker.message(for: flag, fieldLabel: label)
+        let value = flag.field == Flag.noteField ? nil : composer.draft?.fields[flag.field]
+        return composer.kit.checker.message(for: flag, fieldLabel: label, fieldValue: value)
+    }
+
+    private func pinnedFlag(_ flag: Flag, draft: Draft) -> some View {
+        let message = flagMessage(flag)
+        return Text("\(message.title) \(message.detail)")
+            .font(.body.weight(.semibold))
+            .foregroundStyle(Color.flagRed)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(Color(uiColor: .systemBackground))
+            .overlay(alignment: .top) { Rectangle().fill(Color.flagRed).frame(height: 2) }
+    }
+
+    private func flagRow(_ flag: Flag) -> some View {
+        let message = flagMessage(flag)
         return VStack(alignment: .leading, spacing: 8) {
             Text("\(message.title) \(message.detail)")
-                .foregroundStyle(.red)
+                .foregroundStyle(Color.flagRed)
             HStack {
                 if message.remove {
                     Button("Remove") { composer.remove(flag) }.buttonStyle(.bordered)
@@ -139,7 +170,7 @@ struct ReviewView: View {
             }
         }
         .padding(12)
-        .overlay(alignment: .leading) { Rectangle().fill(.red).frame(width: 4) }
+        .overlay(alignment: .leading) { Rectangle().fill(Color.flagRed).frame(width: 4) }
     }
 
     private func fieldRow(_ f: AlertFormat.Field, draft: Draft, flagged: Bool) -> some View {
@@ -153,7 +184,7 @@ struct ReviewView: View {
             TextField("Not stated", text: text, axis: .vertical)
                 .focused($focused, equals: f.key)
                 .padding(10)
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(flagged ? Color.red : Color.secondary.opacity(0.4), lineWidth: flagged ? 2 : 1))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(flagged ? Color.flagRed : Color.secondary.opacity(0.4), lineWidth: flagged ? 2 : 1))
         }
     }
 }

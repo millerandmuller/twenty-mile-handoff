@@ -44,8 +44,15 @@ function signInForm(auth: Auth, role: Role, title: string): HTMLElement {
         await signOut(auth);
         error.textContent = role === "unit" ? "This account is not an ambulance unit." : "This account is not a hospital account.";
       }
-    } catch {
-      error.textContent = navigator.onLine ? "Email or password is wrong." : "Sign in needs a network once. Connect and try again.";
+    } catch (e) {
+      // Only a credential error says "wrong"; any other failure names its code so it can be fixed.
+      const code = (e as { code?: string }).code ?? "unknown";
+      const wrong = ["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found", "auth/invalid-email"].includes(code);
+      error.textContent = !navigator.onLine
+        ? "Sign in needs a network once. Connect and try again."
+        : wrong
+          ? "Email or password is wrong."
+          : `Sign in failed (${code}).`;
     } finally {
       submit.disabled = false;
     }

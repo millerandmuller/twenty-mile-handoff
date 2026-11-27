@@ -191,4 +191,45 @@ final class SharedVectorTests: XCTestCase {
         XCTAssertGreaterThan(cases.errors.count, 0)
         for c in cases.errors { XCTAssertEqual(ModelTrace.cloudErrorKind(c.text), c.expected, c.text) }
     }
+
+    private struct Step4Edit: Decodable {
+        struct Quote: Decodable { let name: String; let value: String; let flag: String; let expected: String }
+        struct Marking: Decodable { let name: String; let note: String; let fields: [String: String]; let unmarked: [String] }
+        let quote: [Quote]
+        let marking: [Marking]
+    }
+
+    private struct Step4Eta: Decodable {
+        struct Update: Decodable { let writtenAt: String; let eta: Int? }
+        struct Window: Decodable { let name: String; let writtenAt: String; let eta: Int?; let updates: [Update]; let now: String; let expected: Bool }
+        let window: [Window]
+    }
+
+    private struct Step4Update: Decodable {
+        struct Eta: Decodable { let name: String; let before: String; let after: String; let expected: String? }
+        let eta: [Eta]
+    }
+
+    func testQuoteMarkingEtaAndWindowVectors() throws {
+        let (format, checker) = try load()
+        let editor = AlertEditor(checker: checker, notStated: format.notStated)
+        let edit = try JSONDecoder().decode(Step4Edit.self, from: data("edit-tests.json"))
+        XCTAssertGreaterThan(edit.quote.count, 0)
+        for c in edit.quote { XCTAssertEqual(checker.quote(in: c.value, flagText: c.flag), c.expected, c.name) }
+        for c in edit.marking {
+            let fields = format.emptyFields().merging(c.fields) { _, new in new }
+            let words = editor.markUsedWords(c.note, usedTokens: checker.usedSourceTokens(fields))
+            XCTAssertEqual(words.filter { !$0.used && !$0.text.trimmingCharacters(in: .whitespaces).isEmpty }.map(\.text), c.unmarked, c.name)
+        }
+        let updater = AlertUpdater(checker: checker, format: format)
+        for c in try JSONDecoder().decode(Step4Update.self, from: data("update-tests.json")).eta {
+            XCTAssertEqual(updater.etaChange(before: c.before, after: c.after), c.expected, c.name)
+        }
+        let iso = ISO8601DateFormatter()
+        for c in try JSONDecoder().decode(Step4Eta.self, from: data("eta-tests.json")).window {
+            let updates = c.updates.map { (writtenAt: iso.date(from: $0.writtenAt)!, etaMinutes: $0.eta) }
+            let ok = AlertTime.canUpdate(alertWrittenAt: iso.date(from: c.writtenAt)!, alertEta: c.eta, updates: updates, now: iso.date(from: c.now)!)
+            XCTAssertEqual(ok, c.expected, c.name)
+        }
+    }
 }

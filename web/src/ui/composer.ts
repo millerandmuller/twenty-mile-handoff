@@ -16,11 +16,11 @@ import {
   type FieldKey,
 } from "../core/format";
 import { parseAlertOutput } from "../core/parse";
-import { changedFields, checkUpdate, mergeUpdate, vitalChanges } from "../core/update";
+import { changedFields, checkUpdate, etaChange, mergeUpdate, vitalChanges } from "../core/update";
 import { cloudErrorKind, traceText, type TraceStep } from "../core/trace";
 import aiConfig from "../../../shared/ai-config.json";
 import { buildPrompt, noteTooLong } from "../core/prompt";
-import { etaMinutesFrom } from "../core/time";
+import { canUpdate, etaMinutesFrom } from "../core/time";
 import { AlertWriter, onDeviceState, type OnDeviceState } from "../services/ai";
 import { saveAlert, saveUpdate, watchUnitAlerts, watchUnitUpdates, type AlertSource, type StoredAlert, type UnitUpdate } from "../services/alerts";
 import { firebaseServices } from "../services/firebase";
@@ -226,14 +226,18 @@ function startComposer(root: HTMLElement, user: User): void {
   const renderUnit = () => {
     queued.textContent = `Queued: ${unitAlerts.filter((a) => a.pending).length + unitUpdates.filter((u) => u.pending).length}`;
     if (unitAlerts.length === 0) return unitList.replaceChildren(h("li", { class: "empty" }, "Nothing sent yet."));
+    const now = new Date();
     unitList.replaceChildren(
       ...unitAlerts.map((a) => {
+        // "Update" only while the stated arrival has not passed (shared rule).
+        if (!canUpdate(a, updatesOf(a), now)) return unitRow(a, updatesOf(a), null);
         const button = h("button", { type: "button", disabled: updating?.alertId === a.id }, "Update");
         button.addEventListener("click", () => startUpdate(a));
         return unitRow(a, updatesOf(a), button);
       }),
     );
   };
+  setInterval(renderUnit, 30_000);
   const renderCompose = () => {
     typeSegments.hidden = updating !== null;
     writeBtn.textContent = updating ? "Write update" : "Write alert";
@@ -398,7 +402,9 @@ function startComposer(root: HTMLElement, user: User): void {
     // "Rewrite in the cloud": only for an on-device draft the check flags, with signal, if policy allows, once.
     const renderOffer = () => {
       const cloudDone = d.trace.some((s) => s.source === "in_cloud");
-      const show = d.source === "on_device" && online && cloudPolicy && !cloudDone && !d.cloudError && unresolvedFlags(d).length > 0;
+      // The model's own draft was flagged; values she typed in herself do not bring the offer.
+      const modelFlagged = d.trace.some((s) => s.source === "on_device" && s.flags > 0);
+      const show = d.source === "on_device" && online && cloudPolicy && !cloudDone && !d.cloudError && modelFlagged && unresolvedFlags(d).length > 0;
       if (!show) return void offer.replaceChildren();
       const b = h("button", { type: "button" }, TEXTS.rewriteButton);
       b.addEventListener("click", () => void rewrite(b));
@@ -440,6 +446,8 @@ function startComposer(root: HTMLElement, user: User): void {
     const refreshChecks = () => {
       // With a field focused, only that field's words are marked in the note.
       const used = usedSourceTokens(focused ? { ...emptyFields(), [focused]: d.fields[focused] } : d.fields);
+      // An update typed by hand has no note: no empty "What you typed" box.
+      notePanel.hidden = d.update !== null && d.note.trim() === "";
       notePanel.replaceChildren(
         h("h3", {}, d.update ? "What you typed in this update" : "What you said"),
         h("p", { class: "source" }, ...markUsedWords(d.note || "(nothing typed)", used).map((w) => (w.used ? h("mark", {}, w.text) : w.text))),
@@ -453,10 +461,11 @@ function startComposer(root: HTMLElement, user: User): void {
         // What the update changes: vital signs by label ("GCS 14 → 11"), the other fields by name.
         const changed = changedFields(d.update.base, d.fields);
         const vitals = vitalChanges(d.update.base.vitalSigns, d.fields.vitalSigns).filter((i) => i.changed).map((i) => i.text);
-        const others = FIELDS.filter((f) => changed.includes(f.key) && (f.key !== "vitalSigns" || vitals.length === 0)).map(
-          (f) => `${f.label}: ${d.fields[f.key]}`,
-        );
-        const lines = [...vitals, ...others];
+        const eta = etaChange(d.update.base.eta, d.fields.eta);
+        const others = FIELDS.filter(
+          (f) => changed.includes(f.key) && (f.key !== "vitalSigns" || vitals.length === 0) && (f.key !== "eta" || !eta),
+        ).map((f) => `${f.label}: ${d.fields[f.key]}`);
+        const lines = [...(eta ? [`ETA ${eta}`] : []), ...vitals, ...others];
         changesPanel.replaceChildren(
           h("h3", {}, "Changes in this update"),
           ...(lines.length ? lines.map((l) => h("p", {}, l)) : [h("p", {}, "This update changes nothing in the alert.")]),
@@ -466,7 +475,8 @@ function startComposer(root: HTMLElement, user: User): void {
 
     const flagRow = (f: Flag): HTMLElement => {
       const label = FIELDS.find((x) => x.key === f.field)?.label ?? "";
-      const message = flagMessage(f, label);
+      // A flagged term is quoted as it stands in the field ("12-lead", not "ecg").
+      const message = flagMessage(f, label, f.field === "note" ? undefined : d.fields[f.field]);
       const confirm = h("button", { type: "button", class: "quiet" }, message.confirm);
       confirm.addEventListener("click", () => {
         d.confirmed.add(flagId(f));
@@ -541,6 +551,7 @@ function startComposer(root: HTMLElement, user: User): void {
       note.value = "";
       review.hidden = true;
       review.replaceChildren();
+      (document.activeElement as HTMLElement | null)?.blur(); // the keyboard closes on send
     });
     const discard = h("button", { type: "button", class: "quiet" }, "Discard");
     discard.addEventListener("click", () => {
@@ -573,8 +584,8 @@ function stateText(pending: boolean, status: string, acknowledgedAt: Date | null
   return "Sent";
 }
 
-/** One alert with its updates below it, and one action: "Update". */
-function unitRow(a: StoredAlert, updates: UnitUpdate[], update: HTMLElement): HTMLElement {
+/** One alert with its updates below it, and one action while it can still be updated: "Update". */
+function unitRow(a: StoredAlert, updates: UnitUpdate[], update: HTMLElement | null): HTMLElement {
   return h(
     "li",
     { class: a.pending ? "pending" : a.status },

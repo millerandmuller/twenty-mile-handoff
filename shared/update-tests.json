@@ -534,5 +534,25 @@
         "note:missing:vomited"
       ]
     }
+  ],
+  "eta": [
+    {
+      "name": "a new ETA reads old → new",
+      "before": "35 min",
+      "after": "15 min",
+      "expected": "35 min → 15 min"
+    },
+    {
+      "name": "an unchanged ETA has no arrow",
+      "before": "35 min",
+      "after": "35 minutes",
+      "expected": null
+    },
+    {
+      "name": "no arrow from not stated",
+      "before": "not stated",
+      "after": "15 min",
+      "expected": null
+    }
   ]
 }

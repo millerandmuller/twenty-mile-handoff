@@ -1,0 +1,538 @@
+{
+  "about": "Shared vectors for an update after the first alert: merge by field and, in Vital signs, by label; the changes the board shows; the check over both notes. Both clients must pass them.",
+  "merge": [
+    {
+      "name": "T-01 update: new GCS and SBP replace the old ones by label, ETA and Trend are replaced, the rest stays",
+      "base": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      },
+      "update": {
+        "eta": "15 min",
+        "alert": "Stroke alert",
+        "ageSex": "not stated",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "GCS now 11; SBP 190",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "vomited once"
+      },
+      "expected": {
+        "eta": "15 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 190; pulse ox 96%; GCS now 11",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "vomited once"
+      }
+    },
+    {
+      "name": "an item in Present condition is added after the old one, never replacing it",
+      "base": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      },
+      "update": {
+        "eta": "not stated",
+        "alert": "Stroke alert",
+        "ageSex": "not stated",
+        "chiefComplaint": "not stated",
+        "presentCondition": "vomited once",
+        "vitalSigns": "not stated",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "expected": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband; vomited once",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      }
+    },
+    {
+      "name": "a vital sign with a new label is added at the end",
+      "base": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      },
+      "update": {
+        "eta": "not stated",
+        "alert": "Stroke alert",
+        "ageSex": "not stated",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "heart rate 88",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "expected": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14; heart rate 88",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      }
+    },
+    {
+      "name": "a synonym counts as the same label: SpO2 replaces pulse ox",
+      "base": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      },
+      "update": {
+        "eta": "not stated",
+        "alert": "Stroke alert",
+        "ageSex": "not stated",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "SpO2 93%",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "expected": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; SpO2 93%; GCS 14",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      }
+    },
+    {
+      "name": "blood pressure and SBP are different labels: both stay",
+      "base": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      },
+      "update": {
+        "eta": "not stated",
+        "alert": "Stroke alert",
+        "ageSex": "not stated",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "blood pressure 190 over 100",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "expected": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14; blood pressure 190 over 100",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      }
+    },
+    {
+      "name": "a field that was not stated takes the update's value",
+      "base": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      },
+      "update": {
+        "eta": "not stated",
+        "alert": "Stroke alert",
+        "ageSex": "not stated",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "not stated",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "oxygen given",
+        "trend": "not stated"
+      },
+      "expected": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "oxygen given",
+        "trend": "no change en route"
+      }
+    },
+    {
+      "name": "an item she already said is not added twice",
+      "base": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      },
+      "update": {
+        "eta": "not stated",
+        "alert": "Stroke alert",
+        "ageSex": "not stated",
+        "chiefComplaint": "not stated",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "not stated",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "expected": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      }
+    },
+    {
+      "name": "the alert type never changes",
+      "base": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      },
+      "update": {
+        "eta": "not stated",
+        "alert": "Trauma alert",
+        "ageSex": "not stated",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "not stated",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "expected": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      }
+    },
+    {
+      "name": "comma-separated vital signs keep their separator",
+      "base": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "SBP 178, GCS 14",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      },
+      "update": {
+        "eta": "not stated",
+        "alert": "Stroke alert",
+        "ageSex": "not stated",
+        "chiefComplaint": "not stated",
+        "presentCondition": "not stated",
+        "vitalSigns": "GCS 11",
+        "ecg": "not stated",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "expected": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "SBP 178, GCS 11",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      }
+    }
+  ],
+  "changes": [
+    {
+      "name": "T-01 update reads GCS 14 → 11 and SBP 178 → 190",
+      "before": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14",
+      "after": "glucose 112 mg/dL; SBP 190; pulse ox 96%; GCS now 11",
+      "expected": [
+        [
+          "glucose 112 mg/dL",
+          false
+        ],
+        [
+          "SBP 178 → 190",
+          true
+        ],
+        [
+          "pulse ox 96%",
+          false
+        ],
+        [
+          "GCS 14 → 11",
+          true
+        ]
+      ]
+    },
+    {
+      "name": "synonym labels get an arrow",
+      "before": "pulse ox 96%",
+      "after": "SpO2 93%",
+      "expected": [
+        [
+          "pulse ox 96% → 93%",
+          true
+        ]
+      ]
+    },
+    {
+      "name": "no arrow between different labels",
+      "before": "blood pressure 162 over 94",
+      "after": "SBP 170",
+      "expected": [
+        [
+          "SBP 170",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "no arrow for an unchanged value",
+      "before": "GCS 14",
+      "after": "GCS 14",
+      "expected": [
+        [
+          "GCS 14",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "no arrow for an item without a vital-sign label",
+      "before": "112",
+      "after": "98",
+      "expected": [
+        [
+          "98",
+          false
+        ]
+      ]
+    }
+  ],
+  "check": [
+    {
+      "name": "T-01 update merged cleanly: no flag",
+      "alertType": "stroke",
+      "notes": [
+        "stroke alert. 70s female. LKW 14:10 per husband. cincinnati pos: facial droop R, arm drift R, speech slurred. glucose 112 mg/dL. SBP 178, pulse ox 96%, GCS 14. 12-lead done. no change en route. ETA 35 min"
+      ],
+      "update": "GCS now 11, SBP 190, vomited once, ETA 15 min",
+      "fields": {
+        "eta": "15 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 190; pulse ox 96%; GCS now 11",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "vomited once"
+      },
+      "flags": []
+    },
+    {
+      "name": "a value inserted by hand into the update is flagged",
+      "alertType": "stroke",
+      "notes": [
+        "stroke alert. 70s female. LKW 14:10 per husband. cincinnati pos: facial droop R, arm drift R, speech slurred. glucose 112 mg/dL. SBP 178, pulse ox 96%, GCS 14. 12-lead done. no change en route. ETA 35 min"
+      ],
+      "update": "GCS now 11, SBP 190, vomited once, ETA 15 min",
+      "fields": {
+        "eta": "15 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 190; pulse ox 92%; GCS now 11",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "vomited once"
+      },
+      "flags": [
+        "vitalSigns:number:92"
+      ]
+    },
+    {
+      "name": "a value from the update the model dropped is flagged in her words",
+      "alertType": "stroke",
+      "notes": [
+        "stroke alert. 70s female. LKW 14:10 per husband. cincinnati pos: facial droop R, arm drift R, speech slurred. glucose 112 mg/dL. SBP 178, pulse ox 96%, GCS 14. 12-lead done. no change en route. ETA 35 min"
+      ],
+      "update": "GCS now 11, SBP 190, vomited once, ETA 15 min",
+      "fields": {
+        "eta": "15 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS now 11",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "vomited once"
+      },
+      "flags": [
+        "note:missing:190"
+      ]
+    },
+    {
+      "name": "a value from the first note may stay: the source is both notes",
+      "alertType": "stroke",
+      "notes": [
+        "stroke alert. 70s female. LKW 14:10 per husband. cincinnati pos: facial droop R, arm drift R, speech slurred. glucose 112 mg/dL. SBP 178, pulse ox 96%, GCS 14. 12-lead done. no change en route. ETA 35 min"
+      ],
+      "update": "SBP 190",
+      "fields": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 190; pulse ox 96%; GCS 14",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "no change en route"
+      },
+      "flags": []
+    },
+    {
+      "name": "\"vomited\" from the update that the model dropped is flagged in her words",
+      "alertType": "stroke",
+      "notes": [
+        "stroke alert. 70s female. LKW 14:10 per husband. cincinnati pos: facial droop R, arm drift R, speech slurred. glucose 112 mg/dL. SBP 178, pulse ox 96%, GCS 14. 12-lead done. no change en route. ETA 35 min"
+      ],
+      "update": "GCS now 11, SBP 190, vomited once, ETA 15 min",
+      "fields": {
+        "eta": "15 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 190; pulse ox 96%; GCS now 11",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "not stated"
+      },
+      "flags": [
+        "note:missing:vomited"
+      ]
+    }
+  ]
+}

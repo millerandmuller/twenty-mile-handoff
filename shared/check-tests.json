@@ -236,6 +236,26 @@
         "trend": "unchanged en route"
       },
       "flags": []
+    },
+    {
+      "name": "\"vomited\" in the alert that is not in her note is flagged",
+      "alertType": "stroke",
+      "note": "stroke alert. 70s female. LKW 14:10 per husband. cincinnati pos: facial droop R, arm drift R, speech slurred. glucose 112 mg/dL. SBP 178, pulse ox 96%, GCS 14. 12-lead done. no change en route. ETA 35 min",
+      "fields": {
+        "eta": "35 min",
+        "alert": "Stroke alert",
+        "ageSex": "70s female",
+        "chiefComplaint": "cincinnati pos: facial droop R, arm drift R, speech slurred",
+        "presentCondition": "LKW 14:10 per husband",
+        "vitalSigns": "glucose 112 mg/dL; SBP 178; pulse ox 96%; GCS 14",
+        "ecg": "12-lead done",
+        "history": "not stated",
+        "testsTreatment": "not stated",
+        "trend": "vomited once"
+      },
+      "flags": [
+        "trend:term:vomited"
+      ]
     }
   ],
   "draft": [

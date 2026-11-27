@@ -6,6 +6,11 @@
 #   ios/scripts/measure-ios.sh <out.json> [runs=5] [label=ios] [template.txt] [scenarios.json]
 #
 # Without a template or scenario file the app's bundled shared/ files are used (the product path).
+# MEASURE_UPDATES=only|also measures each curated update after its scenario's alert (on the device).
+# MEASURE_MODE=cloud measures the cloud model alone (Debug runner, same options as the hybrid call).
+# It needs an App Check debug token registered in the Firebase console, saved in the gitignored file
+# ios/appcheck-debug-token.local (one line). The token is passed to the app and never printed;
+# the device log is written to a temporary file and deleted after the outputs are taken from it.
 #
 # Score with: (cd web && npx vite-node scripts/score-outputs.ts <out.json>)
 set -euo pipefail
@@ -29,11 +34,22 @@ fi
 ENV="{\"MEASURE_LABEL\":\"$LABEL\""
 [[ -n "$SCENARIOS" ]] && ENV="$ENV,\"MEASURE_SCENARIOS_B64\":\"$(base64 < "$SCENARIOS" | tr -d '\n')\""
 [[ -n "$TEMPLATE" ]] && ENV="$ENV,\"MEASURE_TEMPLATE_B64\":\"$(base64 < "$TEMPLATE" | tr -d '\n')\""
+[[ -n "${MEASURE_UPDATES:-}" ]] && ENV="$ENV,\"MEASURE_UPDATES\":\"$MEASURE_UPDATES\""
+[[ -n "${MEASURE_UPDATE_INPUT:-}" ]] && ENV="$ENV,\"MEASURE_UPDATE_INPUT\":\"$MEASURE_UPDATE_INPUT\""
+if [[ "${MEASURE_MODE:-}" == "cloud" ]]; then
+  TOKEN_FILE="$HERE/../appcheck-debug-token.local"
+  [[ -s "$TOKEN_FILE" ]] || { echo "Cloud mode needs ios/appcheck-debug-token.local (see the header)." >&2; exit 1; }
+  ENV="$ENV,\"MEASURE_MODE\":\"cloud\",\"MEASURE_PAUSE_MS\":\"${MEASURE_PAUSE_MS:-4500}\",\"AppCheckDebugToken\":\"$(tr -d ' \n\r' < "$TOKEN_FILE")\""
+fi
 ENV="$ENV}"
-LOG="$OUT.log"
+LOG=$(mktemp -t measure-ios)
+trap 'rm -f "$LOG"' EXIT
 xcrun devicectl device process launch --console --terminate-existing --device "$DEVICE" \
   --environment-variables "$ENV" "$BUNDLE" -- -measure "$RUNS" > "$LOG" 2>&1 || true
-grep -E "MEASURE (START|ERROR|DONE)" "$LOG" || { echo "The runner did not start. Is the iPhone unlocked?" >&2; tail -5 "$LOG" >&2; exit 1; }
+# Log lines may carry App Check debug tokens: show only lines without them, and never the raw log.
+safe() { grep -v -i -E "debug token|appcheck:debugtokens|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}" "$LOG"; }
+[[ -n "${SAFE_LOG:-}" ]] && safe > "$SAFE_LOG"
+safe | grep -E "MEASURE (START|ERROR|DONE)" || { echo "The runner did not start. Is the iPhone unlocked?" >&2; safe | tail -5 >&2; exit 1; }
 python3 - "$LOG" "$OUT" <<'PY'
 import json, sys
 runs = {}

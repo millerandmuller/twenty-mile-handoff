@@ -23,6 +23,7 @@ struct ReviewView: View {
                             Text(draft.message).foregroundStyle(.secondary)
                         }
                         saidPanel(draft)
+                        if draft.update != nil { changesPanel(draft) }
                         ForEach(flags, id: \.id) { flag in flagRow(flag) }
                         ForEach(composer.kit.format.fields) { f in
                             fieldRow(f, draft: draft, flagged: flags.contains { $0.field == f.key })
@@ -40,7 +41,8 @@ struct ReviewView: View {
                     }
                     .padding(16)
                 }
-                .navigationTitle(composer.kit.format.alertTypeLabel(draft.alertType))
+                .navigationTitle(draft.update.map { "Update \($0.number), \(composer.kit.format.alertTypeLabel(draft.alertType))" }
+                    ?? composer.kit.format.alertTypeLabel(draft.alertType))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
@@ -53,12 +55,33 @@ struct ReviewView: View {
 
     private func saidPanel(_ draft: Draft) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("What you said").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            Text(draft.update == nil ? "What you said" : "What you said in this update").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             Text(highlighted(composer.noteWords(draft, focused: focused)))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
                 .background(.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
         }
+    }
+
+    /// What the update changes in the alert: vital signs by label ("GCS 14 → 11"), and the other fields by name.
+    private func changesPanel(_ draft: Draft) -> some View {
+        let changed = composer.changedFields(draft)
+        let base = draft.update?.base ?? [:]
+        let vitals = composer.kit.updater
+            .vitalChanges(before: base["vitalSigns"] ?? "", after: draft.fields["vitalSigns"] ?? "")
+            .filter(\.changed).map(\.text)
+        let others = composer.kit.format.fields
+            .filter { changed.contains($0.key) && $0.key != "vitalSigns" }
+            .map { "\($0.label): \(draft.fields[$0.key] ?? "")" }
+        let lines = vitals + others + (changed.contains("vitalSigns") && vitals.isEmpty ? ["Vital signs: \(draft.fields["vitalSigns"] ?? "")"] : [])
+        return VStack(alignment: .leading, spacing: 6) {
+            Text("Changes in this update").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            if lines.isEmpty {
+                Text("This update changes nothing in the alert.")
+            }
+            ForEach(lines, id: \.self) { Text($0) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func highlighted(_ words: [NoteWord]) -> AttributedString {

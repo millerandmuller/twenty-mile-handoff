@@ -16,23 +16,40 @@ import {
   type FieldKey,
 } from "../core/format";
 import { parseAlertOutput } from "../core/parse";
+import { changedFields, checkUpdate, mergeUpdate, vitalChanges } from "../core/update";
 import { buildPrompt, noteTooLong } from "../core/prompt";
 import { etaMinutesFrom } from "../core/time";
 import { AlertWriter, onDeviceState, type OnDeviceState } from "../services/ai";
-import { saveAlert, watchUnitAlerts, type AlertSource, type StoredAlert } from "../services/alerts";
+import { saveAlert, saveUpdate, watchUnitAlerts, watchUnitUpdates, type AlertSource, type StoredAlert, type UnitUpdate } from "../services/alerts";
 import { firebaseServices } from "../services/firebase";
 import { watchCloudPolicy } from "../services/policy";
 import { sourceBadge } from "./alert-card";
 import { clockTime, h, onlineState } from "./dom";
 import { accountName, requireRole, signOutButton } from "./session";
 
+/** The alert an update is for: what it says now and everything she said for it so far. */
+interface UpdateTarget {
+  alertId: string;
+  alertType: string;
+  writtenAt: Date;
+  /** The first alert is 1; its first update is 2. */
+  number: number;
+  base: AlertFields;
+  notes: string[];
+}
+
+/** For an update, `fields` is the whole alert after the update and `note` only what she typed this time. */
 interface Draft {
   alertType: string;
   note: string;
   fields: AlertFields;
   source: AlertSource;
   confirmed: Set<string>;
+  update: UpdateTarget | null;
 }
+
+const MANUAL = "Type the alert in the fields; it will be sent as typed.";
+const UPDATE_MANUAL = 'Type the changed values into the fields; the update will say "Typed by medic".';
 
 /** A model that does not answer is treated as unavailable; the medic is never left waiting. */
 const WRITE_TIMEOUT_MS = 30_000;
@@ -56,7 +73,15 @@ function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
 
 function unresolvedFlags(d: Draft): Flag[] {
   if (d.source === "manual") return [];
-  return checkDraft(d.fields, alertTypeLabel(d.alertType), d.note).filter((f) => !d.confirmed.has(flagId(f)));
+  const label = alertTypeLabel(d.alertType);
+  // An update: both of her notes together, nothing in the alert she never said, nothing of the update left out.
+  const flags = d.update ? checkUpdate(d.fields, label, d.update.notes, d.note) : checkDraft(d.fields, label, d.note);
+  return flags.filter((f) => !d.confirmed.has(flagId(f)));
+}
+
+/** An update that changes nothing in the alert is not sent. */
+function canSend(d: Draft): boolean {
+  return unresolvedFlags(d).length === 0 && hasContent(d.fields) && (!d.update || changedFields(d.update.base, d.fields).length > 0);
 }
 
 function modelStateText(state: OnDeviceState): string {
@@ -80,6 +105,9 @@ function startComposer(root: HTMLElement, user: User): void {
   let deviceState: OnDeviceState = "unsupported";
   let alertType = "stroke";
   let draft: Draft | null = null;
+  let updating: UpdateTarget | null = null;
+  let unitAlerts: StoredAlert[] = [];
+  let unitUpdates: UnitUpdate[] = [];
 
   // ----- header -----
   const connection = h("span", { class: "status" });
@@ -100,6 +128,9 @@ function startComposer(root: HTMLElement, user: User): void {
   const note = h("textarea", { rows: "5", placeholder: "Type the findings in your own shorthand.", "aria-label": "Field note" });
   const writeBtn = h("button", { type: "button", class: "primary" }, "Write alert");
   const composeError = h("p", { class: "error", role: "alert" });
+  const typeSegments = h("div", { class: "segments", role: "group", "aria-label": "Alert type" }, ...typeButtons);
+  const banner = h("div", { class: "update-banner", hidden: true });
+  const curated = h("p", { class: "curated" });
   const scenarioChips = scenarios.scenarios.map((s) => {
     const b = h("button", { type: "button", class: "chip" }, `${s.title} (${s.id})`);
     b.addEventListener("click", () => {
@@ -129,9 +160,10 @@ function startComposer(root: HTMLElement, user: User): void {
     h(
       "section",
       { class: "compose" },
-      h("div", { class: "segments", role: "group", "aria-label": "Alert type" }, ...typeButtons),
+      banner,
+      typeSegments,
       note,
-      h("p", { class: "curated" }, "Curated scenarios, no real patient: ", ...scenarioChips),
+      curated,
       writeBtn,
       composeError,
     ),
@@ -170,10 +202,84 @@ function startComposer(root: HTMLElement, user: User): void {
       .finally(() => (downloadBtn.disabled = false));
   });
 
+  // ----- updates -----
+  const updatesOf = (a: StoredAlert) => unitUpdates.filter((u) => u.alertId === a.id);
+  const renderUnit = () => {
+    queued.textContent = `Queued: ${unitAlerts.filter((a) => a.pending).length + unitUpdates.filter((u) => u.pending).length}`;
+    if (unitAlerts.length === 0) return unitList.replaceChildren(h("li", { class: "empty" }, "Nothing sent yet."));
+    unitList.replaceChildren(
+      ...unitAlerts.map((a) => {
+        const button = h("button", { type: "button", disabled: updating?.alertId === a.id }, "Update");
+        button.addEventListener("click", () => startUpdate(a));
+        return unitRow(a, updatesOf(a), button);
+      }),
+    );
+  };
+  const renderCompose = () => {
+    typeSegments.hidden = updating !== null;
+    writeBtn.textContent = updating ? "Write update" : "Write alert";
+    note.placeholder = updating ? "Type only what changed." : "Type the findings in your own shorthand.";
+    if (!updating) {
+      banner.hidden = true;
+      curated.replaceChildren("Curated scenarios, no real patient: ", ...scenarioChips);
+      return;
+    }
+    const u = updating;
+    const typeIt = h("button", { type: "button" }, "Type it myself");
+    typeIt.addEventListener("click", () => {
+      composeError.textContent = "";
+      startManual(MANUAL);
+    });
+    const cancel = h("button", { type: "button", class: "quiet" }, "Cancel update");
+    cancel.addEventListener("click", () => {
+      updating = null;
+      note.value = "";
+      renderCompose();
+      renderUnit();
+    });
+    banner.replaceChildren(
+      h("p", {}, h("strong", {}, `Update ${u.number} to ${alertTypeLabel(u.alertType)}, written ${clockTime(u.writtenAt)}`)),
+      h("p", { class: "note" }, "Type only what changed."),
+      h("div", { class: "row" }, typeIt, cancel),
+    );
+    banner.hidden = false;
+    // Curated updates belong to the scenario whose note her first alert carries.
+    const chips = scenarios.scenarios
+      .filter((s) => s.note === u.notes[0])
+      .flatMap((s) => s.updates ?? [])
+      .map((x) => {
+        const b = h("button", { type: "button", class: "chip" }, `${x.title} (${x.id})`);
+        b.addEventListener("click", () => (note.value = x.note));
+        return b;
+      });
+    curated.replaceChildren(...(chips.length ? ["Curated update, no real patient: ", ...chips] : []));
+  };
+  const startUpdate = (a: StoredAlert) => {
+    const own = updatesOf(a);
+    updating = {
+      alertId: a.id,
+      alertType: a.alertType,
+      writtenAt: a.writtenAt,
+      number: own.length + 2,
+      base: own.length ? own[own.length - 1].fields : a.fields,
+      notes: [a.sourceText, ...own.map((u) => u.sourceText)],
+    };
+    alertType = a.alertType;
+    note.value = "";
+    composeError.textContent = "";
+    renderCompose();
+    renderUnit();
+    note.focus();
+  };
+  renderCompose();
+
   watchUnitAlerts(db, user.uid, (alerts) => {
-    queued.textContent = `Queued: ${alerts.filter((a) => a.pending).length}`;
-    unitList.replaceChildren(...alerts.map(unitRow));
-    if (alerts.length === 0) unitList.replaceChildren(h("li", { class: "empty" }, "Nothing sent yet."));
+    unitAlerts = alerts;
+    renderUnit();
+  });
+  watchUnitUpdates(db, user.uid, (updates) => {
+    unitUpdates = updates;
+    renderUnit();
   });
 
   // ----- writing -----
@@ -200,23 +306,27 @@ function startComposer(root: HTMLElement, user: User): void {
     });
 
   const startManual = (reason: string) => {
-    draft = { alertType, note: note.value, fields: emptyFields(), source: "manual", confirmed: new Set() };
+    // An update typed by hand starts from the alert as it stands; she changes the values.
+    const fields = updating ? { ...updating.base } : emptyFields();
+    draft = { alertType, note: note.value, fields, source: "manual", confirmed: new Set(), update: updating };
     draft.fields.alert = alertTypeLabel(alertType);
-    renderReview(reason);
+    renderReview(updating ? reason.replace(MANUAL, UPDATE_MANUAL) : reason);
   };
 
   const startReview = (text: string, source: AlertSource) => {
-    const fields = parseAlertOutput(text);
+    let fields = parseAlertOutput(text);
     if (!hasContent(fields)) return startManual(NO_USABLE_ALERT);
+    // An update: the model wrote only what changed into the ten lines; the code merges it.
+    if (updating) fields = mergeUpdate(updating.base, fields);
     fields.alert = alertTypeLabel(alertType); // the medic picked the type; the model does not get to rename it
-    draft = { alertType, note: note.value, fields, source, confirmed: new Set() };
+    draft = { alertType, note: note.value, fields, source, confirmed: new Set(), update: updating };
     renderReview("");
   };
 
   writeBtn.addEventListener("click", async () => {
     composeError.textContent = "";
     const text = note.value.trim();
-    if (!text) return void (composeError.textContent = "Type the findings first.");
+    if (!text) return void (composeError.textContent = updating ? "Type what changed first." : "Type the findings first.");
     if (noteTooLong(text)) return void (composeError.textContent = "Shorten the note.");
     const prompt = buildPrompt(alertType, text);
     writeBtn.disabled = true;
@@ -244,7 +354,7 @@ function startComposer(root: HTMLElement, user: User): void {
     } finally {
       writeBtn.disabled = false;
       note.readOnly = false;
-      writeBtn.textContent = "Write alert";
+      writeBtn.textContent = updating ? "Write update" : "Write alert";
     }
   });
 
@@ -253,6 +363,7 @@ function startComposer(root: HTMLElement, user: User): void {
     if (!draft) return;
     const d = draft;
     const notePanel = h("div", { class: "said" });
+    const changesPanel = h("div", { class: "changes" });
     const flagsPanel = h("div", { class: "flags", "aria-live": "polite" });
     const confirmBtn = h("button", { type: "button", class: "primary" }, "Confirm and send");
 
@@ -261,13 +372,26 @@ function startComposer(root: HTMLElement, user: User): void {
       // With a field focused, only that field's words are marked in the note.
       const used = usedSourceTokens(focused ? { ...emptyFields(), [focused]: d.fields[focused] } : d.fields);
       notePanel.replaceChildren(
-        h("h3", {}, "What you said"),
+        h("h3", {}, d.update ? "What you typed in this update" : "What you said"),
         h("p", { class: "source" }, ...markUsedWords(d.note || "(nothing typed)", used).map((w) => (w.used ? h("mark", {}, w.text) : w.text))),
       );
       const flags = unresolvedFlags(d);
       for (const [key, input] of inputs) input.classList.toggle("flagged", flags.some((f) => f.field === key));
       flagsPanel.replaceChildren(...flags.map((f) => flagRow(f)));
-      confirmBtn.disabled = flags.length > 0 || !hasContent(d.fields);
+      confirmBtn.disabled = !canSend(d);
+      if (d.update) {
+        // What the update changes: vital signs by label ("GCS 14 → 11"), the other fields by name.
+        const changed = changedFields(d.update.base, d.fields);
+        const vitals = vitalChanges(d.update.base.vitalSigns, d.fields.vitalSigns).filter((i) => i.changed).map((i) => i.text);
+        const others = FIELDS.filter((f) => changed.includes(f.key) && (f.key !== "vitalSigns" || vitals.length === 0)).map(
+          (f) => `${f.label}: ${d.fields[f.key]}`,
+        );
+        const lines = [...vitals, ...others];
+        changesPanel.replaceChildren(
+          h("h3", {}, "Changes in this update"),
+          ...(lines.length ? lines.map((l) => h("p", {}, l)) : [h("p", {}, "This update changes nothing in the alert.")]),
+        );
+      }
     };
 
     const flagRow = (f: Flag): HTMLElement => {
@@ -316,9 +440,9 @@ function startComposer(root: HTMLElement, user: User): void {
     });
 
     confirmBtn.addEventListener("click", () => {
-      if (draft !== d || unresolvedFlags(d).length > 0 || !hasContent(d.fields)) return; // re-entry guard
+      if (draft !== d || !canSend(d)) return; // re-entry guard
       draft = null;
-      saveAlert(db, {
+      const alert = {
         alertType: d.alertType,
         fields: d.fields,
         sourceText: d.note,
@@ -327,10 +451,22 @@ function startComposer(root: HTMLElement, user: User): void {
         etaMinutes: etaMinutesFrom(d.fields.eta),
         unitId: accountName(user),
         unitUid: user.uid,
-        platform: "web",
-      }, () => {
-        composeError.textContent = `The ${alertTypeLabel(d.alertType)} was not accepted by the server and was not sent. Write it again.`;
-      });
+        platform: "web" as const,
+      };
+      if (d.update) {
+        // The countdown moves only if this update states a new ETA.
+        const etaChanged = changedFields(d.update.base, d.fields).includes("eta");
+        saveUpdate(db, { ...alert, etaMinutes: etaChanged ? etaMinutesFrom(d.fields.eta) : null, alertId: d.update.alertId, number: d.update.number }, () => {
+          composeError.textContent = "The update was not accepted by the server and was not sent. Write it again.";
+        });
+        updating = null;
+        renderCompose();
+        renderUnit();
+      } else {
+        saveAlert(db, alert, () => {
+          composeError.textContent = `The ${alertTypeLabel(d.alertType)} was not accepted by the server and was not sent. Write it again.`;
+        });
+      }
       note.value = "";
       review.hidden = true;
       review.replaceChildren();
@@ -342,11 +478,12 @@ function startComposer(root: HTMLElement, user: User): void {
       review.replaceChildren();
     });
 
-    const parts: Node[] = [h("header", {}, h("h2", {}, "Draft alert, check before sending"), sourceBadge(d.source))];
+    const title = d.update ? `Update ${d.update.number}, check before sending` : "Draft alert, check before sending";
+    const parts: Node[] = [h("header", {}, h("h2", {}, title), sourceBadge(d.source))];
     if (message) parts.push(h("p", { class: "note" }, message));
     review.replaceChildren(
       ...parts,
-      h("div", { class: "split" }, notePanel, h("div", { class: "alert-edit" }, ...fieldRows)),
+      h("div", { class: "split" }, h("div", {}, notePanel, d.update ? changesPanel : null), h("div", { class: "alert-edit" }, ...fieldRows)),
       h("p", { class: "reference" }, `Field order: ${FORMAT_REFERENCE}.`),
       flagsPanel,
       h("div", { class: "row" }, confirmBtn, discard),
@@ -356,19 +493,28 @@ function startComposer(root: HTMLElement, user: User): void {
   }
 }
 
-function unitRow(a: StoredAlert): HTMLElement {
-  const state = a.pending
-    ? "Queued"
-    : a.status === "acknowledged"
-      ? a.acknowledgedAt
-        ? `Acknowledged ${clockTime(a.acknowledgedAt)}`
-        : "Acknowledged"
-      : "Sent";
+function stateText(pending: boolean, status: string, acknowledgedAt: Date | null): string {
+  if (pending) return "Queued";
+  if (status === "acknowledged") return acknowledgedAt ? `Acknowledged ${clockTime(acknowledgedAt)}` : "Acknowledged";
+  return "Sent";
+}
+
+/** One alert with its updates below it, and one action: "Update". */
+function unitRow(a: StoredAlert, updates: UnitUpdate[], update: HTMLElement): HTMLElement {
   return h(
     "li",
     { class: a.pending ? "pending" : a.status },
     h("span", {}, `${alertTypeLabel(a.alertType)} · ${clockTime(a.writtenAt)}`),
-    h("strong", {}, state),
+    h("strong", {}, stateText(a.pending, a.status, a.acknowledgedAt)),
+    ...updates.map((u) =>
+      h(
+        "span",
+        { class: "update-state" },
+        `Update ${u.number} · ${clockTime(u.writtenAt)} · `,
+        h("strong", {}, u.pending || u.status === "acknowledged" ? stateText(u.pending, u.status, u.acknowledgedAt) : "Update not yet acknowledged"),
+      ),
+    ),
+    update,
   );
 }
 

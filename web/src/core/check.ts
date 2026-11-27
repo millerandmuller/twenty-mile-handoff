@@ -338,3 +338,15 @@ export function usedSourceTokens(fields: AlertFields): Set<string> {
   }
   return used;
 }
+
+const VITALS_LONGEST_FIRST: string[][] = [...VITALS].sort((a, b) => b.length - a.length);
+
+/** The vital-sign label of a list item, canonical ("SBP 178" "systolic blood pressure"); null if it has none. */
+export function vitalLabel(item: string): string | null {
+  const tokens = canonicalize(item);
+  for (let i = 0; i < tokens.length; i++) {
+    const hit = VITALS_LONGEST_FIRST.find((v) => matchesAt(tokens, i, v));
+    if (hit) return hit.join(" ");
+  }
+  return null;
+}

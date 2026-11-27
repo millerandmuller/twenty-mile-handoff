@@ -347,6 +347,16 @@ public struct Checker: Sendable {
             + checkMissing(fields, format: format, note: note)
     }
 
+    /// The vital-sign label of a list item, canonical ("SBP 178" "systolic blood pressure"); nil if it has none.
+    public func vitalLabel(_ item: String) -> String? {
+        let tokens = canonicalize(item)
+        let longestFirst = vitals.sorted { $0.count > $1.count }
+        for i in tokens.indices {
+            if let hit = longestFirst.first(where: { Checker.matches(tokens, at: i, $0) }) { return hit.joined(separator: " ") }
+        }
+        return nil
+    }
+
     /// Canonical tokens of the alert, used to highlight which of her words made it in.
     public func usedSourceTokens(_ fields: AlertFields) -> Set<String> {
         var used = Set<String>()

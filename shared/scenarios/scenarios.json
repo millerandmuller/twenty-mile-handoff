@@ -1,11 +1,19 @@
 {
-  "about": "Curated demo scenarios. No real patient. Written from published protocol content, not from any ambulance service.",
+  "about": "Curated demo scenarios. No real patient. Written from published protocol content, not from any ambulance service. T-01 has one curated update, written 20 minutes after the first alert (first ETA 35 min, new ETA 15 min); its wording and the course of the values are not sourced.",
   "scenarios": [
     {
       "id": "T-01",
       "title": "Stroke",
       "alertType": "stroke",
-      "note": "stroke alert. 70s female. LKW 14:10 per husband. cincinnati pos: facial droop R, arm drift R, speech slurred. glucose 112 mg/dL. SBP 178, pulse ox 96%, GCS 14. 12-lead done. no change en route. ETA 35 min"
+      "note": "stroke alert. 70s female. LKW 14:10 per husband. cincinnati pos: facial droop R, arm drift R, speech slurred. glucose 112 mg/dL. SBP 178, pulse ox 96%, GCS 14. 12-lead done. no change en route. ETA 35 min",
+      "updates": [
+        {
+          "id": "T-01-U2",
+          "title": "Stroke, update",
+          "note": "GCS now 11, SBP 190, vomited once, ETA 15 min",
+          "minutesAfterAlert": 20
+        }
+      ]
     },
     {
       "id": "T-02",

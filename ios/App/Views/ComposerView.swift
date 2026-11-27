@@ -9,10 +9,16 @@ struct ComposerView: View {
 
     var body: some View {
         NavigationStack {
+          ScrollViewReader { scroller in
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     StatusHeader(composer: composer)
-                    alertTypePicker
+                        .id("top")
+                    if let u = composer.updating {
+                        updateBanner(u)
+                    } else {
+                        alertTypePicker
+                    }
                     noteEditor
                     scenarioMenu
                     writeButton
@@ -22,10 +28,15 @@ struct ComposerView: View {
                     if !app.store.rejection.isEmpty {
                         Text(app.store.rejection).foregroundStyle(.red)
                     }
-                    SentList()
+                    SentList { alert in
+                        app.dictation.stop()
+                        composer.startUpdate(alert, store: app.store)
+                        withAnimation { scroller.scrollTo("top", anchor: .top) }
+                    }
                 }
                 .padding(16)
             }
+          }
             .navigationTitle("Unit \(app.session.unitId)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -107,7 +118,47 @@ struct ComposerView: View {
         }
     }
 
+    /// While updating: which alert, and that only what changed is said.
+    private func updateBanner(_ u: UpdateTarget) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Update \(u.number) to \(composer.kit.format.alertTypeLabel(u.alertType)), written \(u.writtenAt.formatted(date: .omitted, time: .shortened))")
+                .font(.headline)
+            Text("Say or type only what changed.").foregroundStyle(.secondary)
+            HStack {
+                Button("Type it myself") {
+                    app.dictation.stop()
+                    composer.typeUpdateMyself()
+                }
+                .buttonStyle(.bordered)
+                .disabled(composer.writing)
+                Button("Cancel update") { composer.cancelUpdate() }
+                    .buttonStyle(.bordered)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(.secondary.opacity(0.5)))
+    }
+
+    @ViewBuilder
     private var scenarioMenu: some View {
+        if composer.updating != nil {
+            let updates = composer.curatedUpdates()
+            if !updates.isEmpty {
+                Menu {
+                    ForEach(updates) { u in
+                        Button("\(u.title) (\(u.id))") { composer.note = u.note }
+                    }
+                } label: {
+                    Label("Curated update, no real patient", systemImage: "doc.text").font(.callout)
+                }
+            }
+        } else {
+            scenarioPicker
+        }
+    }
+
+    private var scenarioPicker: some View {
         Menu {
             ForEach(composer.kit.scenarios) { s in
                 Button("\(s.title) (\(s.id))") { composer.useScenario(s) }
@@ -123,7 +174,7 @@ struct ComposerView: View {
             app.dictation.stop()
             Task { await composer.write(online: app.connectivity.online, cloudPolicy: app.policy.cloudFallbackEnabled) }
         } label: {
-            Text(composer.writing ? "Writing on device" : "Write alert")
+            Text(composer.writing ? "Writing on device" : (composer.updating == nil ? "Write alert" : "Write update"))
                 .font(.title3.bold())
                 .frame(maxWidth: .infinity, minHeight: 60)
         }
@@ -159,9 +210,11 @@ struct StatusHeader: View {
     }
 }
 
-/// This unit's recent alerts: Queued, Sent, Acknowledged HH:mm.
+/// This unit's recent alerts: Queued, Sent, Acknowledged HH:mm, each update below its alert,
+/// and one action per alert: "Update".
 struct SentList: View {
     @Environment(AppModel.self) private var app
+    let onUpdate: (UnitAlert) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -170,10 +223,28 @@ struct SentList: View {
                 Text("Nothing sent yet.").foregroundStyle(.secondary)
             }
             ForEach(app.store.alerts) { a in
-                HStack {
-                    Text("\(app.kit?.format.alertTypeLabel(a.alertType) ?? a.alertType) · \(a.writtenAt.formatted(date: .omitted, time: .shortened))")
-                    Spacer()
-                    Text(state(a)).fontWeight(.semibold).foregroundStyle(color(a))
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("\(app.kit?.format.alertTypeLabel(a.alertType) ?? a.alertType) · \(time(a.writtenAt))")
+                        Spacer()
+                        Text(state(pending: a.pending, acknowledged: a.acknowledged, at: a.acknowledgedAt))
+                            .fontWeight(.semibold)
+                            .foregroundStyle(color(pending: a.pending, acknowledged: a.acknowledged))
+                    }
+                    ForEach(app.store.updates(for: a)) { u in
+                        HStack {
+                            Text("Update \(u.number) · \(time(u.writtenAt))").foregroundStyle(.secondary)
+                            Spacer()
+                            Text(u.pending || u.acknowledged
+                                ? state(pending: u.pending, acknowledged: u.acknowledged, at: u.acknowledgedAt)
+                                : "Update not yet acknowledged")
+                                .fontWeight(.semibold)
+                                .foregroundStyle(color(pending: u.pending, acknowledged: u.acknowledged))
+                        }
+                    }
+                    Button("Update") { onUpdate(a) }
+                        .buttonStyle(.bordered)
+                        .disabled(app.composer?.updating?.alertId == a.id)
                 }
                 .padding(12)
                 .overlay(RoundedRectangle(cornerRadius: 10).stroke(.secondary.opacity(0.4)))
@@ -182,15 +253,15 @@ struct SentList: View {
         .font(.body)
     }
 
-    private func state(_ a: UnitAlert) -> String {
-        if a.pending { return "Queued" }
-        if a.acknowledged {
-            return a.acknowledgedAt.map { "Acknowledged \($0.formatted(date: .omitted, time: .shortened))" } ?? "Acknowledged"
-        }
+    private func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
+
+    private func state(pending: Bool, acknowledged: Bool, at: Date?) -> String {
+        if pending { return "Queued" }
+        if acknowledged { return at.map { "Acknowledged \(time($0))" } ?? "Acknowledged" }
         return "Sent"
     }
 
-    private func color(_ a: UnitAlert) -> Color {
-        a.pending ? .orange : (a.acknowledged ? .green : .primary)
+    private func color(pending: Bool, acknowledged: Bool) -> Color {
+        pending ? .orange : (acknowledged ? .green : .primary)
     }
 }

@@ -21,6 +21,12 @@ The dead zone is working time. The model's task is short and structured: turn a 
 | No identifiers, by design | There is no field for name, birth date or address. The alert carries an age band and sex. |
 | Every alert shows which model wrote it | The badge comes from the SDK's inference source (`response.inferenceSource` on web, `rawResponse.modelVersion` on iOS). |
 
+## Updates from the dead zone
+
+A transport is not one message. After the first alert the medic taps "Update" and says only what changed. The model does the same job as before, with the same prompt: it writes her new words into the ten lines. Everything else is computed, not generated: the app merges the update into the alert (ETA and Trend are replaced; in Vital signs a new value replaces the one with the same label, so a new GCS replaces the GCS; other fields keep what she said before and add what she says now), and the check runs against both of her notes together (nothing in the alert that is in neither note, nothing of the update left out). The update is its own Firestore document linked to the alert and queues like an alert. The board shows the same card, never a second one: a changed vital sign reads "GCS 14 → 11", each update has a line with the time it was written and the time it was received, and the countdown moves only if the update states a new ETA. The board says nothing about what a change means. Merge, change display and check are shared rules with shared vectors (`shared/update-tests.json`).
+
+The curated scenario T-01 has one curated update, "GCS now 11, SBP 190, vomited once, ETA 15 min", written 20 minutes after the first alert. Its wording and the course of the values are not sourced; the product shows her numbers and says nothing about what they mean.
+
 ## What runs where
 
 | Step | iPhone (SwiftUI) | Chrome (TypeScript) |
@@ -46,7 +52,8 @@ Both clients bundle the same files from [`shared/`](shared):
 - `prompts/alert-prompt.txt`: the prompt with one worked example, about 700 tokens with a note and the answer (the cap is 1,500)
 - `check-rules.json`: synonyms (for example "pulse ox" and "pulse oximetry"), the listed terms the check watches, negations, vital-sign labels, and the words shown for each kind of flag
 - `check-tests.json`, `parse-tests.json`: test vectors that **both** implementations must pass
-- `scenarios/scenarios.json`: the three curated scenarios (stroke, trauma, STEMI)
+- `scenarios/scenarios.json`: the three curated scenarios (stroke, trauma, STEMI) and the curated update to the stroke scenario
+- `update-tests.json`: vectors for merging an update, showing its changes and checking it over both notes
 
 The model answers in labelled lines that the app parses, rather than JSON. On iOS, hybrid structured output is not documented yet, and the same prompt must run on both platforms.
 
@@ -103,6 +110,7 @@ The Firebase Apple SDK is pinned to **12.19.3**. Version 13.0.0 removed `HybridM
 - Abbreviations such as HR, RR and BP are not sourced from a protocol.
 - The check works on numbers and on a listed vocabulary, in both directions. A free-text addition outside that vocabulary is not caught, and neither is a dropped word outside it; the words of her note that reached the alert are highlighted so she can see the rest. Numbers spoken as words ("one twelve") are not matched. Units and the signs "<", ">", "+" and "-" are not compared. "No diagnosis, no severity, no advice" is a prompt rule backed by that word list, not a guarantee. The medic confirms every alert before it is sent.
 - The on-device measurements cover three curated notes on one iPhone 16 and a handful of other notes. On notes unlike the curated ones the Apple model still drops or misplaces values, and it has copied a phrase from the prompt's example; in the measured runs the check flagged each of these.
+- Short notes: the on-device model on the iPhone does not write a short update cleanly. For "GCS now 11, SBP 190, vomited once, ETA 15 min" after the stroke alert it copied a phrase and values from the prompt's example, or put vital signs outside Vital signs, in all 25 measured runs (five ways of passing the note to the model, 5 runs each). The check blocked every run. She then types the changed values into the fields, and the update says "Typed by medic".
 - The ETA is what the medic states; there are no maps or vehicle tracking.
 - The dead-zone figures used in the pitch describe one county (CISA REMCDP fact sheet, Gunnison County, Colorado).
 

@@ -6,6 +6,8 @@ import { checkAlert, checkDraft, canonicalize, flagId, flagMessage, sourceText, 
 import { alertTypeLabel, type AlertFields } from "./format";
 import { parseAlertOutput } from "./parse";
 import { buildPrompt, noteTooLong } from "./prompt";
+import updateTests from "../../../shared/update-tests.json";
+import { checkUpdate, mergeUpdate, vitalChanges } from "./update";
 
 describe("check (shared vectors)", () => {
   for (const c of checkTests.cases) {
@@ -58,4 +60,22 @@ describe("prompt", () => {
       expect(p.length / 4).toBeLessThan(1500);
     }
   });
+});
+
+describe("update after the first alert (shared vectors)", () => {
+  for (const c of updateTests.merge) {
+    it(`merge: ${c.name}`, () => {
+      expect(mergeUpdate(c.base as AlertFields, c.update as AlertFields)).toEqual(c.expected);
+    });
+  }
+  for (const c of updateTests.changes) {
+    it(`changes: ${c.name}`, () => {
+      expect(vitalChanges(c.before, c.after).map((x) => [x.text, x.changed])).toEqual(c.expected);
+    });
+  }
+  for (const c of updateTests.check) {
+    it(`check over both notes: ${c.name}`, () => {
+      expect(checkUpdate(c.fields as AlertFields, alertTypeLabel(c.alertType), c.notes, c.update).map(flagId)).toEqual(c.flags);
+    });
+  }
 });

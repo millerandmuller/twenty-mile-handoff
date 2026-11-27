@@ -88,6 +88,12 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2
 .unit-list li { display: flex; justify-content: space-between; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .unit-list li.pending strong { color: var(--warn); }
 .unit-list li.acknowledged strong { color: var(--ok); }
+.unit-list li { flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.unit-list li .update-state { flex-basis: 100%; color: var(--muted); }
+.update-banner { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; }
+.update-banner p { margin: 0 0 8px; }
+.changes h3 { margin-top: 16px; }
+.changes p { margin: 4px 0; }
 dialog.consent { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); max-width: 460px; padding: 20px; }
 dialog.consent::backdrop { background: rgba(0, 0, 0, 0.45); }
 
@@ -113,6 +119,9 @@ dialog.consent::backdrop { background: rgba(0, 0, 0, 0.45); }
 .fields dd.unstated { color: var(--muted); font-style: italic; }
 @media (max-width: 600px) { .fields, .field { grid-template-columns: 1fr; } .field > span { padding-top: 0; } }
 .acked { color: var(--ok); font-weight: 700; margin: 0; }
+.update-line { margin: -8px 0 12px; }
+.changed-tag { font-weight: 400; }
+.ack-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
 @media (prefers-reduced-motion: reduce) { .card.arrived { animation: none; } }
 .reference { color: var(--muted); font-size: 0.9rem; margin: 12px 0 0; }
 .card.broken { color: var(--muted); }

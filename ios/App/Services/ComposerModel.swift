@@ -2,7 +2,19 @@ import Foundation
 import HandoffCore
 import Observation
 
-/// The draft the medic reviews before sending.
+/// The alert an update is for: what it says now and everything she said for it so far.
+struct UpdateTarget: Equatable {
+    let alertId: String
+    let alertType: String
+    let writtenAt: Date
+    /// The first alert is 1; its first update is 2.
+    let number: Int
+    let base: AlertFields
+    let notes: [String]
+}
+
+/// The draft the medic reviews before sending. For an update, `fields` is the whole alert after
+/// the update and `note` is only what she said this time.
 struct Draft {
     var alertType: String
     var note: String
@@ -10,6 +22,7 @@ struct Draft {
     var source: AlertWriter.Source
     var confirmed: Set<String> = []
     var message: String = ""
+    var update: UpdateTarget? = nil
 }
 
 /// Composer decisions, kept out of the views. Same order as the Chrome composer:
@@ -24,6 +37,8 @@ final class ComposerModel {
     private(set) var writing = false
     private(set) var deviceState = AlertWriter.deviceState()
     var consentPending = false
+    /// Set while she writes an update to a sent or queued alert.
+    private(set) var updating: UpdateTarget?
 
     let kit: AlertKit
     private let writer: AlertWriter
@@ -50,12 +65,45 @@ final class ComposerModel {
         note = s.note
     }
 
+    // MARK: update
+
+    static let updateManualMessage = "Type the changed values into the fields; the update will say \"Typed by medic\"."
+
+    func startUpdate(_ alert: UnitAlert, store: AlertStore) {
+        updating = UpdateTarget(
+            alertId: alert.id, alertType: alert.alertType, writtenAt: alert.writtenAt,
+            number: store.updates(for: alert).count + 2, base: store.current(alert), notes: store.notes(alert)
+        )
+        alertType = alert.alertType
+        note = ""
+        error = ""
+    }
+
+    /// "Type it myself": the review opens with the alert as it stands, no model runs; the update says "Typed by medic".
+    func typeUpdateMyself() {
+        guard updating != nil, !writing else { return }
+        error = ""
+        startManual(Self.manualMessage)
+    }
+
+    func cancelUpdate() {
+        updating = nil
+        note = ""
+        error = ""
+    }
+
+    /// Curated updates offered while updating this alert's scenario (matched by its first note).
+    func curatedUpdates() -> [AlertKit.ScenarioUpdate] {
+        guard let u = updating else { return [] }
+        return kit.scenarios.filter { u.notes.first == $0.note }.flatMap { $0.updates ?? [] }
+    }
+
     // MARK: writing
 
     func write(online: Bool, cloudPolicy: Bool) async {
         error = ""
         let text = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { error = "Say or type the findings first."; return }
+        guard !text.isEmpty else { error = updating == nil ? "Say or type the findings first." : "Say or type what changed first."; return }
         guard !PromptBuilder.noteTooLong(text) else { error = "Shorten the note."; return }
         let prompt = kit.prompts.build(alertType: alertType, note: text)
         writing = true
@@ -99,9 +147,11 @@ final class ComposerModel {
     private func startReview(_ g: AlertWriter.Generation) {
         var fields = kit.parser.parse(g.text)
         guard kit.format.hasContent(fields) else { return startManual(Self.noUsableAlert) }
+        // An update: the model wrote only what changed into the ten lines; the code merges it.
+        if let u = updating { fields = kit.updater.merge(u.base, fields) }
         // The medic picked the type; the model does not get to rename it.
         fields["alert"] = kit.format.alertTypeLabel(alertType)
-        draft = Draft(alertType: alertType, note: note, fields: fields, source: g.source)
+        draft = Draft(alertType: alertType, note: note, fields: fields, source: g.source, update: updating)
     }
 
     struct TimeoutError: Error {}
@@ -122,18 +172,29 @@ final class ComposerModel {
     }
 
     private func startManual(_ message: String) {
-        var fields = kit.format.emptyFields()
+        // An update typed by hand starts from the alert as it stands; she changes the values.
+        var fields = updating?.base ?? kit.format.emptyFields()
         fields["alert"] = kit.format.alertTypeLabel(alertType)
-        draft = Draft(alertType: alertType, note: note, fields: fields, source: .manual, message: message)
+        let text = updating == nil ? message : message.replacingOccurrences(of: Self.manualMessage, with: Self.updateManualMessage)
+        draft = Draft(alertType: alertType, note: note, fields: fields, source: .manual, message: text, update: updating)
     }
 
     // MARK: review
 
     func unresolvedFlags(_ d: Draft) -> [Flag] {
         guard d.source != .manual else { return [] }
-        return kit.checker
-            .checkDraft(d.fields, format: kit.format, alertTypeLabel: kit.format.alertTypeLabel(d.alertType), note: d.note)
-            .filter { !d.confirmed.contains($0.id) }
+        let label = kit.format.alertTypeLabel(d.alertType)
+        let flags = d.update.map { u in
+            // Both of her notes together: nothing in the alert that she never said, nothing of the update left out.
+            kit.updater.check(d.fields, alertTypeLabel: label, earlierNotes: u.notes, updateNote: d.note)
+        } ?? kit.checker.checkDraft(d.fields, format: kit.format, alertTypeLabel: label, note: d.note)
+        return flags.filter { !d.confirmed.contains($0.id) }
+    }
+
+    /// The fields an update changes; an update that changes nothing is not sent.
+    func changedFields(_ d: Draft) -> [String] {
+        guard let u = d.update else { return [] }
+        return kit.updater.changedFields(u.base, d.fields)
     }
 
     func remove(_ flag: Flag) {
@@ -161,15 +222,23 @@ final class ComposerModel {
     }
 
     func canSend(_ d: Draft) -> Bool {
-        unresolvedFlags(d).isEmpty && kit.format.hasContent(d.fields)
+        unresolvedFlags(d).isEmpty && kit.format.hasContent(d.fields) && (d.update == nil || !changedFields(d).isEmpty)
     }
 
     func send(store: AlertStore, unitId: String, unitUid: String) {
         guard let d = draft, canSend(d) else { return }
-        store.save(.init(
+        let alert = AlertStore.NewAlert(
             alertType: d.alertType, fields: d.fields, sourceText: d.note, source: d.source,
             confirmedFlags: Array(d.confirmed).sorted(), unitId: unitId, unitUid: unitUid
-        ))
+        )
+        if let u = d.update {
+            // The countdown moves only if this update states a new ETA.
+            let eta = changedFields(d).contains("eta") ? AlertTime.etaMinutes(from: d.fields["eta"] ?? "") : nil
+            store.save(AlertStore.NewUpdate(alertId: u.alertId, number: u.number, alert: alert, etaMinutes: eta))
+            updating = nil
+        } else {
+            store.save(alert)
+        }
         draft = nil
         note = ""
     }

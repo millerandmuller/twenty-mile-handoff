@@ -65,6 +65,19 @@ struct AlertWriter: Sendable {
         let onDevice = response.rawResponse.modelVersion == Self.onDeviceModelVersion
         return Generation(text: response.content, source: onDevice ? .onDevice : .inCloud)
     }
+
+    #if DEBUG
+        /// Measurement only: the cloud model alone, with the same options as the hybrid call.
+        /// Returns the model version the SDK reports, as evidence of where the answer came from.
+        func writeInCloudForMeasurement(prompt: String) async throws -> (Generation, String) {
+            let ai = FirebaseAI.firebaseAI(backend: .googleAI())
+            let session = ai.generativeModelSession(model: .geminiModel(name: cloudModel))
+            let response = try await session.respond(to: prompt, options: Self.options)
+            let version = response.rawResponse.modelVersion
+            let onDevice = version == Self.onDeviceModelVersion
+            return (Generation(text: response.content, source: onDevice ? .onDevice : .inCloud), version)
+        }
+    #endif
 }
 
 #if DEBUG
@@ -92,16 +105,80 @@ struct AlertWriter: Sendable {
                 scenarios = file.scenarios
             }
             let label = env["MEASURE_LABEL"] ?? "ios"
+            // MEASURE_MODE=cloud: the cloud model only (the hybrid call would answer on the device).
+            let cloud = env["MEASURE_MODE"] == "cloud"
+            // MEASURE_PAUSE_MS: wait between runs (the free tier allows 15 cloud requests per minute).
+            let pause = UInt64(env["MEASURE_PAUSE_MS"] ?? "") ?? 0
             let writer = AlertWriter(cloudModel: kit.cloudModel)
-            print("MEASURE START \(AlertWriter.deviceState()) runs=\(requestedRuns) scenarios=\(scenarios.count)")
-            for s in scenarios {
+            // MEASURE_UPDATES=only|also: per run, the scenario's alert and then each curated update (on the device, or with
+            // MEASURE_MODE=cloud both from the cloud model).
+            // The row holds the update's answer ("out") and the alert's answer it follows ("base").
+            let updates = env["MEASURE_UPDATES"] ?? ""
+            print("MEASURE START \(AlertWriter.deviceState()) mode=\(cloud ? "cloud" : "device") runs=\(requestedRuns) scenarios=\(scenarios.count) updates=\(updates)")
+            if !updates.isEmpty {
+                for s in scenarios {
+                    for u in s.updates ?? [] {
+                        for _ in 0..<requestedRuns {
+                            var row: [String: Any] = ["key": "\(label):\(u.id)"]
+                            do {
+                                // With MEASURE_MODE=cloud, alert and update both come from the cloud model alone.
+                                func generate(_ prompt: String) async throws -> AlertWriter.Generation {
+                                    if cloud {
+                                        let (g, version) = try await writer.writeInCloudForMeasurement(prompt: prompt)
+                                        row["modelVersion"] = version
+                                        return g
+                                    }
+                                    return try await writer.write(prompt: prompt, cloudAllowed: false)
+                                }
+                                let base = try await generate(prompts.build(alertType: s.alertType, note: s.note))
+                                if pause > 0 { try? await Task.sleep(nanoseconds: pause * 1_000_000) }
+                                let started = Date()
+                                // MEASURE_UPDATE_INPUT: what the model gets as the note for an update (trial).
+                                // update: only what changed · prefix: type and age/sex from her alert, then the update
+                                // combined: her first note, then the update
+                                let baseFields = kit.parser.parse(base.text)
+                                let input: String
+                                switch env["MEASURE_UPDATE_INPUT"] ?? "update" {
+                                case "prefix": input = "\(kit.format.alertTypeLabel(s.alertType)). \(baseFields["ageSex"] ?? ""). \(u.note)"
+                                case "combined": input = "\(s.note). \(u.note)"
+                                // Punctuation only: each comma of the update becomes a sentence end.
+                                case "split": input = u.note.replacingOccurrences(of: ", ", with: ". ")
+                                case "combined-split": input = "\(s.note). \(u.note.replacingOccurrences(of: ", ", with: ". "))"
+                                default: input = u.note
+                                }
+                                row["input"] = input
+                                let g = try await generate(prompts.build(alertType: s.alertType, note: input))
+                                row["ms"] = Int(Date().timeIntervalSince(started) * 1000)
+                                row["base"] = base.text
+                                row["out"] = g.text
+                                row["source"] = g.source.rawValue
+                            } catch {
+                                row["out"] = ""
+                                row["error"] = "\(error)"
+                            }
+                            let json = (try? JSONSerialization.data(withJSONObject: row)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+                            print("MEASURE ROW \(json)")
+                            if pause > 0 { try? await Task.sleep(nanoseconds: pause * 1_000_000) }
+                        }
+                    }
+                }
+            }
+            for s in scenarios where updates != "only" {
                 for _ in 0..<requestedRuns {
                     let started = Date()
                     var row: [String: Any] = ["key": "\(label):\(s.id)"]
                     do {
-                        let g = try await writer.write(prompt: prompts.build(alertType: s.alertType, note: s.note), cloudAllowed: false)
-                        row["out"] = g.text
-                        row["source"] = g.source.rawValue
+                        let prompt = prompts.build(alertType: s.alertType, note: s.note)
+                        if cloud {
+                            let (g, version) = try await writer.writeInCloudForMeasurement(prompt: prompt)
+                            row["out"] = g.text
+                            row["source"] = g.source.rawValue
+                            row["modelVersion"] = version
+                        } else {
+                            let g = try await writer.write(prompt: prompt, cloudAllowed: false)
+                            row["out"] = g.text
+                            row["source"] = g.source.rawValue
+                        }
                     } catch {
                         row["out"] = ""
                         row["error"] = "\(error)"
@@ -109,6 +186,7 @@ struct AlertWriter: Sendable {
                     row["ms"] = Int(Date().timeIntervalSince(started) * 1000)
                     let json = (try? JSONSerialization.data(withJSONObject: row)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
                     print("MEASURE ROW \(json)")
+                    if pause > 0 { try? await Task.sleep(nanoseconds: pause * 1_000_000) }
                 }
             }
             print("MEASURE DONE")

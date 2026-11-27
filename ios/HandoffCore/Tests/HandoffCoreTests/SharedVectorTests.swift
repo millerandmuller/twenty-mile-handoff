@@ -134,4 +134,43 @@ final class SharedVectorTests: XCTestCase {
         }
     }
 
+    private struct UpdateCases: Decodable {
+        struct Merge: Decodable { let name: String; let base: [String: String]; let update: [String: String]; let expected: [String: String] }
+        struct Change: Decodable {
+            let name: String; let before: String; let after: String; let expected: [[Shown]]
+            /// Each expected item is ["text", changed].
+            enum Shown: Decodable {
+                case text(String), changed(Bool)
+                init(from decoder: Decoder) throws {
+                    let c = try decoder.singleValueContainer()
+                    if let b = try? c.decode(Bool.self) { self = .changed(b) } else { self = .text(try c.decode(String.self)) }
+                }
+            }
+        }
+        struct Check: Decodable { let name: String; let alertType: String; let notes: [String]; let update: String; let fields: [String: String]; let flags: [String] }
+        let merge: [Merge]
+        let changes: [Change]
+        let check: [Check]
+    }
+
+    func testUpdateVectors() throws {
+        let (format, checker) = try load()
+        let updater = AlertUpdater(checker: checker, format: format)
+        let cases = try JSONDecoder().decode(UpdateCases.self, from: data("update-tests.json"))
+        XCTAssertGreaterThan(cases.merge.count, 0)
+        for c in cases.merge {
+            XCTAssertEqual(updater.merge(c.base, c.update), c.expected, c.name)
+        }
+        for c in cases.changes {
+            let expected = c.expected.map { pair -> ShownItem in
+                guard case let .text(t) = pair[0], case let .changed(b) = pair[1] else { return ShownItem(text: "?", changed: false) }
+                return ShownItem(text: t, changed: b)
+            }
+            XCTAssertEqual(updater.vitalChanges(before: c.before, after: c.after), expected, c.name)
+        }
+        for c in cases.check {
+            let flags = updater.check(c.fields, alertTypeLabel: format.alertTypeLabel(c.alertType), earlierNotes: c.notes, updateNote: c.update)
+            XCTAssertEqual(flags.map(\.id), c.flags, c.name)
+        }
+    }
 }

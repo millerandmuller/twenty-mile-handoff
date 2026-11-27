@@ -27,7 +27,7 @@ final class AppModel {
         self.kit = kit
         self.loadError = loadError
         session = Session(unitPattern: kit?.unitEmailPattern ?? "^$")
-        store = AlertStore(collection: kit?.collection ?? "alerts")
+        store = AlertStore(collection: kit?.collection ?? "alerts", updateCollection: kit?.updateCollection ?? "updates")
         policy = Policy(key: kit?.cloudFallbackKey ?? "cloud_fallback_enabled", defaultValue: kit?.cloudFallbackDefault ?? false)
         connectivity = Connectivity()
         dictation = Dictation()

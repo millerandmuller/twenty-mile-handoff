@@ -9,11 +9,13 @@ struct AlertKit: Sendable {
     let parser: AlertParser
     let prompts: PromptBuilder
     let editor: AlertEditor
+    let updater: AlertUpdater
     let scenarios: [Scenario]
     let cloudModel: String
     let cloudFallbackKey: String
     let cloudFallbackDefault: Bool
     let collection: String
+    let updateCollection: String
     let unitEmailPattern: String
 
     struct Scenario: Decodable, Identifiable, Sendable {
@@ -21,6 +23,15 @@ struct AlertKit: Sendable {
         let title: String
         let alertType: String
         let note: String
+        /// Curated updates after this scenario's first alert (T-01 has one).
+        let updates: [ScenarioUpdate]?
+    }
+
+    struct ScenarioUpdate: Decodable, Identifiable, Sendable {
+        let id: String
+        let title: String
+        let note: String
+        let minutesAfterAlert: Int
     }
 
     struct ScenarioFile: Decodable { let scenarios: [Scenario] }
@@ -31,6 +42,7 @@ struct AlertKit: Sendable {
         struct Accounts: Decodable { let unitEmailPattern: String }
         let remoteConfig: RemoteConfig
         let collection: String
+        let updateCollection: String
         let accounts: Accounts
     }
 
@@ -55,11 +67,13 @@ struct AlertKit: Sendable {
             parser: AlertParser(format: format, checker: checker),
             prompts: PromptBuilder(template: template, format: format),
             editor: AlertEditor(checker: checker, notStated: format.notStated),
+            updater: AlertUpdater(checker: checker, format: format),
             scenarios: scenarios,
             cloudModel: ai.cloudModel,
             cloudFallbackKey: ai.remoteConfig.cloudFallbackKey,
             cloudFallbackDefault: ai.remoteConfig.cloudFallbackDefault,
             collection: ai.collection,
+            updateCollection: ai.updateCollection,
             unitEmailPattern: ai.accounts.unitEmailPattern
         )
     }

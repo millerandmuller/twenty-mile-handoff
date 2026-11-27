@@ -56,5 +56,41 @@ service cloud.firestore {
         && request.resource.data.acknowledgedBy == email();
       allow delete: if false;
     }
+
+    // An update is its own document, linked to one of the unit's own alerts; the board composes the card.
+    // Same shape and limits as an alert, plus the link and its number (the first alert is 1).
+    function validNewUpdate(d) {
+      return d.keys().hasOnly(['alertId', 'number', 'alertType', 'fields', 'sourceText', 'inferenceSource',
+                               'confirmedFlags', 'etaMinutes', 'unitId', 'unitUid', 'platform', 'writtenAt',
+                               'receivedAt', 'status', 'acknowledgedAt'])
+        && d.alertId is string && d.alertId.size() <= 100
+        // getAfter: the alert may be written in the same sync as its update, after a dead zone.
+        && getAfter(/databases/$(database)/documents/alerts/$(d.alertId)).data.unitUid == request.auth.uid
+        && d.number is int && d.number >= 2 && d.number <= 50
+        && d.unitUid == request.auth.uid
+        && d.status == 'sent'
+        && d.acknowledgedAt == null
+        && d.receivedAt == request.time
+        && d.inferenceSource in ['on_device', 'in_cloud', 'manual']
+        && d.platform in ['web', 'ios']
+        && validFields(d.fields)
+        && d.sourceText is string && d.sourceText.size() <= 4000
+        && d.writtenAt is timestamp
+        && d.writtenAt <= request.time + duration.value(5, 'm')
+        && d.writtenAt >= request.time - duration.value(24, 'h')
+        && (d.etaMinutes == null || (d.etaMinutes is int && d.etaMinutes >= 0 && d.etaMinutes <= 600));
+    }
+
+    match /updates/{updateId} {
+      allow create: if isUnit() && validNewUpdate(request.resource.data);
+      allow read: if isHospital() || (isUnit() && resource.data.unitUid == request.auth.uid);
+      allow update: if isHospital()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acknowledgedAt', 'acknowledgedBy'])
+        && resource.data.status == 'sent'
+        && request.resource.data.status == 'acknowledged'
+        && request.resource.data.acknowledgedAt == request.time
+        && request.resource.data.acknowledgedBy == email();
+      allow delete: if false;
+    }
   }
 }

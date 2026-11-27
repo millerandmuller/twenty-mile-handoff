@@ -27,9 +27,10 @@ function isLocalhost(): boolean {
 }
 
 function startAppCheck(app: FirebaseApp): void {
-  if (isLocalhost()) {
-    // Development only: a debug token registered in the console stands in for attestation.
-    // The fixed token comes from .env.local and is never committed.
+  // Development server only: a debug token registered in the console stands in for attestation.
+  // The fixed token comes from .env.local and is never committed. import.meta.env.DEV is replaced by
+  // false at build time, so this branch and the token value are removed from every production build.
+  if (import.meta.env.DEV && isLocalhost()) {
     globalThis.FIREBASE_APPCHECK_DEBUG_TOKEN = import.meta.env.VITE_APPCHECK_DEBUG_TOKEN ?? true;
   }
   if (!recaptchaSiteKey && !isLocalhost()) {

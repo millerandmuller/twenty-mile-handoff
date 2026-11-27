@@ -26,7 +26,14 @@ export function traceText(steps: TraceStep[]): string {
     .join(" ");
 }
 
-/** A cloud rejection for quota (HTTP 429), recognised from the SDK's error on either platform. */
-export function isQuotaError(text: string): boolean {
-  return /\b429\b|resource[_ ]?exhausted|quota/i.test(text);
+export type CloudErrorKind = "quota" | "refused" | "failed";
+
+/**
+ * The kind of a cloud error, from the SDK's error text on either platform: "quota" for HTTP 429,
+ * "refused" for 401 or 403 (App Check or the API refused this client), "failed" for anything else.
+ */
+export function cloudErrorKind(text: string): CloudErrorKind {
+  if (/\b429\b|resource[_ ]?exhausted|quota/i.test(text)) return "quota";
+  if (/\b40[13]\b|app check|unauthenticated|permission[_ ]denied/i.test(text)) return "refused";
+  return "failed";
 }

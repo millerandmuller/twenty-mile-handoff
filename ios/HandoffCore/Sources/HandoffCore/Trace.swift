@@ -33,8 +33,12 @@ public enum ModelTrace {
         }.joined(separator: " ")
     }
 
-    /// A cloud rejection for quota (HTTP 429), recognised from the SDK's error on either platform.
-    public static func isQuotaError(_ text: String) -> Bool {
-        text.range(of: #"\b429\b|resource[_ ]?exhausted|quota"#, options: [.regularExpression, .caseInsensitive]) != nil
+    /// The kind of a cloud error, from the SDK's error text on either platform: "quota" for HTTP 429,
+    /// "refused" for 401 or 403 (App Check or the API refused this client), "failed" for anything else.
+    public static func cloudErrorKind(_ text: String) -> String {
+        func has(_ pattern: String) -> Bool { text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil }
+        if has(#"\b429\b|resource[_ ]?exhausted|quota"#) { return "quota" }
+        if has(#"\b40[13]\b|app check|unauthenticated|permission[_ ]denied"#) { return "refused" }
+        return "failed"
     }
 }

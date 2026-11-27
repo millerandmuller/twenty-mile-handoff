@@ -177,10 +177,10 @@ final class SharedVectorTests: XCTestCase {
     private struct TraceCases: Decodable {
         struct Label: Decodable { let source: String; let platform: String; let expected: String }
         struct Trace: Decodable { let name: String; let steps: [ModelTrace.Step]; let expected: String }
-        struct Quota: Decodable { let text: String; let expected: Bool }
+        struct CloudError: Decodable { let text: String; let expected: String }
         let labels: [Label]
         let traces: [Trace]
-        let quota: [Quota]
+        let errors: [CloudError]
     }
 
     func testTraceVectors() throws {
@@ -188,6 +188,7 @@ final class SharedVectorTests: XCTestCase {
         XCTAssertGreaterThan(cases.labels.count, 0)
         for c in cases.labels { XCTAssertEqual(ModelTrace.modelLabel(source: c.source, platform: c.platform), c.expected) }
         for c in cases.traces { XCTAssertEqual(ModelTrace.text(c.steps), c.expected, c.name) }
-        for c in cases.quota { XCTAssertEqual(ModelTrace.isQuotaError(c.text), c.expected, c.text) }
+        XCTAssertGreaterThan(cases.errors.count, 0)
+        for c in cases.errors { XCTAssertEqual(ModelTrace.cloudErrorKind(c.text), c.expected, c.text) }
     }
 }

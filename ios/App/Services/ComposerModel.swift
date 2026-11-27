@@ -25,6 +25,8 @@ struct Draft {
     var update: UpdateTarget? = nil
     /// Each model run for this draft, measured: where, how long, how many flags.
     var trace: [ModelTrace.Step] = []
+    /// Why the cloud did not write this draft; shown in red under the badge. Set once, then no second offer.
+    var cloudError: String = ""
 }
 
 /// Composer decisions, kept out of the views. Same order as the Chrome composer:
@@ -137,8 +139,12 @@ final class ComposerModel {
             let g = try await withTimeout { try await writer.write(prompt: prompt, cloudAllowed: true) }
             startReview(g, ms: Self.ms(since: started))
         } catch {
-            let quota = ModelTrace.isQuotaError(String(describing: error))
-            startManual((quota ? "The cloud is not available right now. " : "The alert could not be written. ") + Self.manualMessage)
+            let why = switch ModelTrace.cloudErrorKind(String(describing: error)) {
+            case "quota": "The cloud is not available right now. "
+            case "refused": "The cloud refused this device (App Check). "
+            default: "The alert could not be written. "
+            }
+            startManual(why + Self.manualMessage)
         }
     }
 
@@ -149,6 +155,7 @@ final class ComposerModel {
     /// The offer: only for an on-device draft the check flags, only with signal, only if policy allows, once per draft.
     func canOfferRewrite(_ d: Draft, online: Bool, cloudPolicy: Bool) -> Bool {
         d.source == .onDevice && online && cloudPolicy && !writing
+            && d.cloudError.isEmpty
             && !unresolvedFlags(d).isEmpty && !d.trace.contains { $0.source == AlertWriter.Source.inCloud.rawValue }
     }
 
@@ -170,7 +177,7 @@ final class ComposerModel {
             let ms = Self.ms(since: started)
             var fields = kit.parser.parse(g.text)
             guard kit.format.hasContent(fields) else {
-                draft?.message = kit.texts.cloudFailed
+                draft?.cloudError = kit.texts.cloudFailed
                 return
             }
             if let u = d.update { fields = kit.updater.merge(u.base, fields) }
@@ -180,7 +187,11 @@ final class ComposerModel {
             draft = next
         } catch {
             print("Cloud rewrite failed: \(error)")
-            draft?.message = ModelTrace.isQuotaError(String(describing: error)) ? kit.texts.cloudUnavailable : kit.texts.cloudFailed
+            draft?.cloudError = switch ModelTrace.cloudErrorKind(String(describing: error)) {
+            case "quota": kit.texts.cloudUnavailable
+            case "refused": kit.texts.cloudRefused
+            default: kit.texts.cloudFailed
+            }
         }
     }
 

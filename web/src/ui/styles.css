@@ -128,3 +128,5 @@ dialog.consent::backdrop { background: rgba(0, 0, 0, 0.45); }
 @media (prefers-reduced-motion: reduce) { .card.arrived { animation: none; } }
 .reference { color: var(--muted); font-size: 0.9rem; margin: 12px 0 0; }
 .card.broken { color: var(--muted); }
+.cloud-error { font-weight: 700; margin: 4px 0 8px; }
+.cloud-error:empty { display: none; }

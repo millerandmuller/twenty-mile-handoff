@@ -26,6 +26,7 @@ struct AlertKit: Sendable {
         let rewriteButton: String
         let rewriteConsent: String
         let cloudUnavailable: String
+        let cloudRefused: String
         let cloudFailed: String
     }
 

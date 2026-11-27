@@ -39,7 +39,7 @@ The curated scenario T-01 has one curated update, "GCS now 11, SBP 190, vomited 
 | Check, both directions | `HandoffCore` (Swift) | `src/core/check.ts` |
 | Queue and send | Firestore with persistent cache | Firestore with persistent local cache |
 | Cloud fallback policy | Remote Config, real-time: off removes the offer | Remote Config, real-time (`onConfigUpdate`): off removes the offer |
-| Abuse protection | App Check (App Attest; debug provider in development) | App Check (reCAPTCHA Enterprise; debug token on localhost) |
+| Abuse protection | App Check: App Attest in Release builds; the Debug build shown here uses the debug provider | App Check (reCAPTCHA Enterprise; debug token on localhost) |
 | Hospital board | none | Firestore listener. **No AI runs on the board.** |
 
 ### Files that call Firebase AI Logic
@@ -101,6 +101,8 @@ xcodegen generate
 open TwentyMileHandoff.xcodeproj   # select your team, run on the device
 (cd HandoffCore && swift test)     # shared-vector tests for the Swift core
 ```
+
+The iPhone app as built and shown here is the Debug build, and it uses the **App Check debug provider**, not App Attest (Release builds use App Attest). For the cloud to accept it, the debug token registered in the Firebase console must be on the device: put it into the gitignored file `ios/appcheck-debug-token.local` and run `ios/scripts/store-appcheck-token.sh` once (again after the app is deleted and reinstalled). The script hands the token to the app for one start; the app stores it where the debug provider of SDK 12.19.3 reads a stored token, and nothing prints it.
 
 The Firebase Apple SDK is pinned to **12.19.3**. Version 13.0.0 removed `HybridModel`; its replacement requires iOS 27 and Xcode 27.
 

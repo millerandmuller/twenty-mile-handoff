@@ -17,7 +17,7 @@ import {
 } from "../core/format";
 import { parseAlertOutput } from "../core/parse";
 import { changedFields, checkUpdate, mergeUpdate, vitalChanges } from "../core/update";
-import { isQuotaError, traceText, type TraceStep } from "../core/trace";
+import { cloudErrorKind, traceText, type TraceStep } from "../core/trace";
 import aiConfig from "../../../shared/ai-config.json";
 import { buildPrompt, noteTooLong } from "../core/prompt";
 import { etaMinutesFrom } from "../core/time";
@@ -50,6 +50,14 @@ interface Draft {
   update: UpdateTarget | null;
   /** Each model run for this draft, measured: where, how long, how many flags. */
   trace: TraceStep[];
+  /** Why the cloud did not write this draft; shown in red under the badge. Set once, then no second offer. */
+  cloudError?: string;
+}
+
+/** The words for a failed cloud call, by kind. */
+function cloudErrorText(err: unknown): string {
+  const kind = cloudErrorKind(String(err));
+  return kind === "quota" ? TEXTS.cloudUnavailable : kind === "refused" ? TEXTS.cloudRefused : TEXTS.cloudFailed;
 }
 
 const TEXTS = aiConfig.texts;
@@ -368,7 +376,9 @@ function startComposer(root: HTMLElement, user: User): void {
       startReview(out.text, out.source, Math.round(performance.now() - started));
     } catch (err) {
       console.error("Alert writing failed.", err);
-      const why = isQuotaError(String(err)) ? "The cloud is not available right now." : "The alert could not be written.";
+      const kind = cloudErrorKind(String(err));
+      const why =
+        kind === "quota" ? "The cloud is not available right now." : kind === "refused" ? "The cloud refused this device (App Check)." : "The alert could not be written.";
       startManual(`${why} Type it in the fields; it will be sent as typed.`);
     } finally {
       writeBtn.disabled = false;
@@ -383,11 +393,12 @@ function startComposer(root: HTMLElement, user: User): void {
     const d = draft;
     const notePanel = h("div", { class: "said" });
     const offer = h("div", { class: "offer" });
-    const rewriteMessage = h("p", { class: "note", "aria-live": "polite" });
+    // Directly under the badge, in red, so it is visible without scrolling.
+    const rewriteMessage = h("p", { class: "error cloud-error", role: "alert" }, d.cloudError ?? "");
     // "Rewrite in the cloud": only for an on-device draft the check flags, with signal, if policy allows, once.
     const renderOffer = () => {
       const cloudDone = d.trace.some((s) => s.source === "in_cloud");
-      const show = d.source === "on_device" && online && cloudPolicy && !cloudDone && unresolvedFlags(d).length > 0;
+      const show = d.source === "on_device" && online && cloudPolicy && !cloudDone && !d.cloudError && unresolvedFlags(d).length > 0;
       if (!show) return void offer.replaceChildren();
       const b = h("button", { type: "button" }, TEXTS.rewriteButton);
       b.addEventListener("click", () => void rewrite(b));
@@ -415,7 +426,8 @@ function startComposer(root: HTMLElement, user: User): void {
       } catch (err) {
         console.error("Cloud rewrite failed.", err);
         // The on-device draft and its flags stay; she resolves them by hand.
-        rewriteMessage.textContent = isQuotaError(String(err)) ? TEXTS.cloudUnavailable : TEXTS.cloudFailed;
+        d.cloudError = cloudErrorText(err);
+        rewriteMessage.textContent = d.cloudError;
         renderOffer();
       }
     };
@@ -538,10 +550,10 @@ function startComposer(root: HTMLElement, user: User): void {
     });
 
     const title = d.update ? `Update ${d.update.number}, check before sending` : "Draft alert, check before sending";
-    const parts: Node[] = [h("header", {}, h("h2", {}, title), sourceBadge(d.source, "web"))];
+    const parts: Node[] = [h("header", {}, h("h2", {}, title), sourceBadge(d.source, "web")), rewriteMessage];
     const trace = d.source === "manual" ? null : traceLine(traceText(d.trace));
     if (trace) parts.push(trace);
-    parts.push(offer, rewriteMessage);
+    parts.push(offer);
     if (message) parts.push(h("p", { class: "note" }, message));
     review.replaceChildren(
       ...parts,

@@ -9,7 +9,7 @@ import { buildPrompt, noteTooLong } from "./prompt";
 import updateTests from "../../../shared/update-tests.json";
 import { checkUpdate, mergeUpdate, vitalChanges } from "./update";
 import traceTests from "../../../shared/trace-tests.json";
-import { isQuotaError, modelLabel, traceText, type Platform, type TraceSource, type TraceStep } from "./trace";
+import { cloudErrorKind, modelLabel, traceText, type Platform, type TraceSource, type TraceStep } from "./trace";
 
 describe("check (shared vectors)", () => {
   for (const c of checkTests.cases) {
@@ -89,7 +89,7 @@ describe("badge, trace line and quota check (shared vectors)", () => {
   for (const c of traceTests.traces) {
     it(`trace: ${c.name}`, () => expect(traceText(c.steps as TraceStep[])).toBe(c.expected));
   }
-  for (const c of traceTests.quota) {
-    it(`quota: ${c.text.slice(0, 40)}`, () => expect(isQuotaError(c.text)).toBe(c.expected));
+  for (const c of traceTests.errors) {
+    it(`cloud error ${c.expected}: ${c.text.slice(0, 40)}`, () => expect(cloudErrorKind(c.text)).toBe(c.expected));
   }
 });

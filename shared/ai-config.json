@@ -11,6 +11,7 @@
     "rewriteButton": "Rewrite in the cloud",
     "rewriteConsent": "The check flagged the on-device draft. Use the cloud for this alert? No name or birth date is collected.",
     "cloudUnavailable": "The cloud is not available right now. The flags stay; resolve them by hand.",
+    "cloudRefused": "The cloud refused this device (App Check). The flags stay; resolve them by hand.",
     "cloudFailed": "The cloud did not answer. The flags stay; resolve them by hand."
   },
   "collection": "alerts",

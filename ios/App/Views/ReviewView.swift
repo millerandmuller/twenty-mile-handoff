@@ -20,6 +20,14 @@ struct ReviewView: View {
                             Spacer()
                             SourceBadge(source: draft.source)
                         }
+                        // Directly under the badge, so it is visible without scrolling.
+                        if !draft.cloudError.isEmpty {
+                            Text(draft.cloudError)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(.red)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .accessibilityLabel("Cloud error: \(draft.cloudError)")
+                        }
                         let trace = ModelTrace.text(draft.trace)
                         if draft.source != .manual, !trace.isEmpty {
                             Text(trace).font(.callout.monospacedDigit()).foregroundStyle(.secondary)

@@ -5,6 +5,14 @@
     "cloudFallbackKey": "cloud_fallback_enabled",
     "cloudFallbackDefault": true
   },
+  "texts": {
+    "cloudRule": "Without signal, the alert is always written on this device. With signal, if the check flags the on-device draft, the app offers to rewrite it in the cloud and asks first.",
+    "policyOff": "Cloud fallback off by policy",
+    "rewriteButton": "Rewrite in the cloud",
+    "rewriteConsent": "The check flagged the on-device draft. Use the cloud for this alert? No name or birth date is collected.",
+    "cloudUnavailable": "The cloud is not available right now. The flags stay; resolve them by hand.",
+    "cloudFailed": "The cloud did not answer. The flags stay; resolve them by hand."
+  },
   "collection": "alerts",
   "updateCollection": "updates",
   "accounts": {

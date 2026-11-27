@@ -1,0 +1,25 @@
+{
+  "about": "Shared vectors for the badge text, the trace line under it and the quota check for a cloud refusal. Both clients must pass them.",
+  "labels": [
+    { "source": "on_device", "platform": "ios", "expected": "On device, Apple" },
+    { "source": "on_device", "platform": "web", "expected": "On device, Gemini Nano" },
+    { "source": "in_cloud", "platform": "ios", "expected": "Cloud, Gemini" },
+    { "source": "in_cloud", "platform": "web", "expected": "Cloud, Gemini" },
+    { "source": "manual", "platform": "ios", "expected": "Typed by medic" }
+  ],
+  "traces": [
+    {
+      "name": "on device blocked, then cloud",
+      "steps": [{ "source": "on_device", "ms": 2412, "flags": 2 }, { "source": "in_cloud", "ms": 1060, "flags": 0 }],
+      "expected": "On device 2.4 s, 2 flags. Cloud 1.1 s, 0 flags."
+    },
+    { "name": "one flag is singular", "steps": [{ "source": "on_device", "ms": 2950, "flags": 1 }], "expected": "On device 3.0 s, 1 flag." },
+    { "name": "typed by hand has no trace", "steps": [{ "source": "manual", "ms": 0, "flags": 0 }], "expected": "" }
+  ],
+  "quota": [
+    { "text": "internalError(underlying: FirebaseAILogic.BackendError(httpResponseCode: 429, message: \"You exceeded your current quota", "expected": true },
+    { "text": "FirebaseError: AI: Error fetching from https://firebasevertexai.googleapis.com: [429 ] Resource has been exhausted (ai/fetch-error)", "expected": true },
+    { "text": "FirebaseError: AI: Error fetching: [401 ] Firebase App Check token is invalid (ai/fetch-error)", "expected": false },
+    { "text": "No answer within 30 s", "expected": false }
+  ]
+}

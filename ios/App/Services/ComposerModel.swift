@@ -23,6 +23,8 @@ struct Draft {
     var confirmed: Set<String> = []
     var message: String = ""
     var update: UpdateTarget? = nil
+    /// Each model run for this draft, measured: where, how long, how many flags.
+    var trace: [ModelTrace.Step] = []
 }
 
 /// Composer decisions, kept out of the views. Same order as the Chrome composer:
@@ -35,6 +37,8 @@ final class ComposerModel {
     var draft: Draft?
     var error = ""
     private(set) var writing = false
+    /// True while a cloud call runs, so no label says "on device" then.
+    private(set) var writingInCloud = false
     private(set) var deviceState = AlertWriter.deviceState()
     var consentPending = false
     /// Set while she writes an update to a sent or queued alert.
@@ -114,7 +118,9 @@ final class ComposerModel {
         if deviceState == .available {
             do {
                 let writer = self.writer
-                return startReview(try await withTimeout { try await writer.write(prompt: prompt, cloudAllowed: false) })
+                let started = Date()
+                let g = try await withTimeout { try await writer.write(prompt: prompt, cloudAllowed: false) }
+                return startReview(g, ms: Self.ms(since: started))
             } catch {
                 print("On-device inference failed, offering the fallback: \(error)")
                 deviceNote = "The on-device model did not answer for this alert"
@@ -123,11 +129,58 @@ final class ComposerModel {
         guard cloudPolicy else { return startManual("Cloud fallback off by policy. " + Self.manualMessage) }
         guard online else { return startManual(Self.manualMessage) }
         guard await askConsent() else { return startManual(Self.manualMessage) }
+        writingInCloud = true
+        defer { writingInCloud = false }
         do {
             let writer = self.writer
-            startReview(try await withTimeout { try await writer.write(prompt: prompt, cloudAllowed: true) })
+            let started = Date()
+            let g = try await withTimeout { try await writer.write(prompt: prompt, cloudAllowed: true) }
+            startReview(g, ms: Self.ms(since: started))
         } catch {
-            startManual("The alert could not be written. " + Self.manualMessage)
+            let quota = ModelTrace.isQuotaError(String(describing: error))
+            startManual((quota ? "The cloud is not available right now. " : "The alert could not be written. ") + Self.manualMessage)
+        }
+    }
+
+    private static func ms(since start: Date) -> Int { Int(Date().timeIntervalSince(start) * 1000) }
+
+    // MARK: rewrite in the cloud
+
+    /// The offer: only for an on-device draft the check flags, only with signal, only if policy allows, once per draft.
+    func canOfferRewrite(_ d: Draft, online: Bool, cloudPolicy: Bool) -> Bool {
+        d.source == .onDevice && online && cloudPolicy && !writing
+            && !unresolvedFlags(d).isEmpty && !d.trace.contains { $0.source == AlertWriter.Source.inCloud.rawValue }
+    }
+
+    /// After her consent: the same prompt and note go to the cloud model alone. The answer goes through the
+    /// same check. If the cloud refuses or fails, the on-device draft and its flags stay and she resolves them.
+    func rewriteInCloud() async {
+        guard let d = draft, d.source == .onDevice else { return }
+        let prompt = kit.prompts.build(alertType: d.alertType, note: d.note.trimmingCharacters(in: .whitespacesAndNewlines))
+        writing = true
+        writingInCloud = true
+        defer {
+            writing = false
+            writingInCloud = false
+        }
+        let started = Date()
+        do {
+            let writer = self.writer
+            let (g, _) = try await withTimeout { try await writer.writeInCloud(prompt: prompt) }
+            let ms = Self.ms(since: started)
+            var fields = kit.parser.parse(g.text)
+            guard kit.format.hasContent(fields) else {
+                draft?.message = kit.texts.cloudFailed
+                return
+            }
+            if let u = d.update { fields = kit.updater.merge(u.base, fields) }
+            fields["alert"] = kit.format.alertTypeLabel(d.alertType)
+            var next = Draft(alertType: d.alertType, note: d.note, fields: fields, source: g.source, update: d.update)
+            next.trace = d.trace + [ModelTrace.Step(source: g.source.rawValue, ms: ms, flags: unresolvedFlags(next).count)]
+            draft = next
+        } catch {
+            print("Cloud rewrite failed: \(error)")
+            draft?.message = ModelTrace.isQuotaError(String(describing: error)) ? kit.texts.cloudUnavailable : kit.texts.cloudFailed
         }
     }
 
@@ -144,14 +197,16 @@ final class ComposerModel {
         consentContinuation = nil
     }
 
-    private func startReview(_ g: AlertWriter.Generation) {
+    private func startReview(_ g: AlertWriter.Generation, ms: Int) {
         var fields = kit.parser.parse(g.text)
         guard kit.format.hasContent(fields) else { return startManual(Self.noUsableAlert) }
         // An update: the model wrote only what changed into the ten lines; the code merges it.
         if let u = updating { fields = kit.updater.merge(u.base, fields) }
         // The medic picked the type; the model does not get to rename it.
         fields["alert"] = kit.format.alertTypeLabel(alertType)
-        draft = Draft(alertType: alertType, note: note, fields: fields, source: g.source, update: updating)
+        var d = Draft(alertType: alertType, note: note, fields: fields, source: g.source, update: updating)
+        d.trace = [ModelTrace.Step(source: g.source.rawValue, ms: ms, flags: unresolvedFlags(d).count)]
+        draft = d
     }
 
     struct TimeoutError: Error {}
@@ -229,7 +284,8 @@ final class ComposerModel {
         guard let d = draft, canSend(d) else { return }
         let alert = AlertStore.NewAlert(
             alertType: d.alertType, fields: d.fields, sourceText: d.note, source: d.source,
-            confirmedFlags: Array(d.confirmed).sorted(), unitId: unitId, unitUid: unitUid
+            confirmedFlags: Array(d.confirmed).sorted(), unitId: unitId, unitUid: unitUid,
+            trace: d.source == .manual ? "" : ModelTrace.text(d.trace)
         )
         if let u = d.update {
             // The countdown moves only if this update states a new ETA.

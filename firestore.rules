@@ -15,7 +15,8 @@ service cloud.firestore {
     function validNewAlert(d) {
       return d.keys().hasOnly(['alertType', 'fields', 'sourceText', 'inferenceSource', 'confirmedFlags',
                                'etaMinutes', 'unitId', 'unitUid', 'platform', 'writtenAt', 'receivedAt',
-                               'status', 'acknowledgedAt'])
+                               'status', 'acknowledgedAt', 'trace'])
+        && validTrace(d)
         && d.unitUid == request.auth.uid
         && d.status == 'sent'
         && d.acknowledgedAt == null
@@ -30,6 +31,10 @@ service cloud.firestore {
         && d.writtenAt <= request.time + duration.value(5, 'm')
         && d.writtenAt >= request.time - duration.value(24, 'h')
         && (d.etaMinutes == null || (d.etaMinutes is int && d.etaMinutes >= 0 && d.etaMinutes <= 600));
+    }
+    // The measured trace line under the model badge ("On device 2.4 s, 2 flags. Cloud 1.1 s, 0 flags."), optional.
+    function validTrace(d) {
+      return !('trace' in d) || (d.trace is string && d.trace.size() <= 200);
     }
     function shortText(v) {
       return v is string && v.size() <= 500;
@@ -62,7 +67,8 @@ service cloud.firestore {
     function validNewUpdate(d) {
       return d.keys().hasOnly(['alertId', 'number', 'alertType', 'fields', 'sourceText', 'inferenceSource',
                                'confirmedFlags', 'etaMinutes', 'unitId', 'unitUid', 'platform', 'writtenAt',
-                               'receivedAt', 'status', 'acknowledgedAt'])
+                               'receivedAt', 'status', 'acknowledgedAt', 'trace'])
+        && validTrace(d)
         && d.alertId is string && d.alertId.size() <= 100
         // getAfter: the alert may be written in the same sync as its update, after a dead zone.
         && getAfter(/databases/$(database)/documents/alerts/$(d.alertId)).data.unitUid == request.auth.uid

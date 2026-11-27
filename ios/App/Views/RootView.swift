@@ -1,3 +1,4 @@
+import HandoffCore
 import SwiftUI
 
 struct RootView: View {
@@ -18,7 +19,7 @@ struct RootView: View {
     }
 }
 
-/// "On device", "Cloud" or "Typed by medic", from the inference source.
+/// "On device, Apple", "Cloud, Gemini" or "Typed by medic", from the source the SDK reported.
 struct SourceBadge: View {
     let source: AlertWriter.Source
 
@@ -33,11 +34,7 @@ struct SourceBadge: View {
     }
 
     private var label: String {
-        switch source {
-        case .onDevice: "On device"
-        case .inCloud: "Cloud"
-        case .manual: "Typed by medic"
-        }
+        ModelTrace.modelLabel(source: source.rawValue, platform: "ios")
     }
 
     private var color: Color {

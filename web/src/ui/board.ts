@@ -6,7 +6,7 @@ import { alertTypeLabel } from "../core/format";
 import { arrivalAt, countdownText, minutesWithoutSignal } from "../core/time";
 import { acknowledgeCard, watchBoardAlerts, watchBoardUpdates, type StoredAlert, type StoredUpdate } from "../services/alerts";
 import { firebaseServices } from "../services/firebase";
-import { fieldList, sourceBadge } from "./alert-card";
+import { fieldList, sourceBadge, traceLine } from "./alert-card";
 import { clockTime, h, onlineState } from "./dom";
 import { accountName, requireRole, signOutButton } from "./session";
 
@@ -21,7 +21,12 @@ function deadZoneLine(alert: StoredAlert): string {
 function updateLine(u: StoredUpdate): HTMLElement {
   const received = u.receivedAt ? `, received ${clockTime(u.receivedAt)}` : "";
   const acked = u.status === "acknowledged" && u.acknowledgedAt ? ` · Acknowledged ${clockTime(u.acknowledgedAt)}` : "";
-  return h("p", { class: "meta update-line" }, `Update ${u.number}, written ${clockTime(u.writtenAt)}${received} · `, sourceBadge(u.inferenceSource), acked);
+  return h(
+    "div",
+    { class: "update-line" },
+    h("p", { class: "meta" }, `Update ${u.number}, written ${clockTime(u.writtenAt)}${received} · `, sourceBadge(u.inferenceSource, u.platform), acked),
+    traceLine(u.trace),
+  );
 }
 
 /**
@@ -71,7 +76,8 @@ function alertCard(db: Firestore, user: User, alert: StoredAlert, updates: Store
       h("h2", {}, alertTypeLabel(alert.alertType)),
       countdown,
     ),
-    h("p", { class: "meta" }, `Unit ${alert.unitId} · ${deadZoneLine(alert)} · `, sourceBadge(alert.inferenceSource)),
+    h("p", { class: "meta" }, `Unit ${alert.unitId} · ${deadZoneLine(alert)} · `, sourceBadge(alert.inferenceSource, alert.platform)),
+    traceLine(alert.trace),
     ...updates.map(updateLine),
     fieldList(last ? last.fields : alert.fields, last ? { before, number: last.number } : undefined),
     confirmed,

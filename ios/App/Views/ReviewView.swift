@@ -7,6 +7,7 @@ struct ReviewView: View {
     @Environment(AppModel.self) private var app
     @Bindable var composer: ComposerModel
     @FocusState private var focused: String?
+    @State private var rewriteConsent = false
 
     var body: some View {
         NavigationStack {
@@ -18,6 +19,20 @@ struct ReviewView: View {
                             Text("Check before sending").font(.headline)
                             Spacer()
                             SourceBadge(source: draft.source)
+                        }
+                        let trace = ModelTrace.text(draft.trace)
+                        if draft.source != .manual, !trace.isEmpty {
+                            Text(trace).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .trailing)
+                        }
+                        if composer.canOfferRewrite(draft, online: app.connectivity.online, cloudPolicy: app.policy.cloudFallbackEnabled) {
+                            Button { rewriteConsent = true } label: {
+                                Text(composer.kit.texts.rewriteButton).frame(maxWidth: .infinity, minHeight: 50)
+                            }
+                            .buttonStyle(.bordered)
+                        }
+                        if composer.writingInCloud {
+                            Text("Writing in the cloud").foregroundStyle(.secondary)
                         }
                         if !draft.message.isEmpty {
                             Text(draft.message).foregroundStyle(.secondary)
@@ -48,6 +63,12 @@ struct ReviewView: View {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Discard") { composer.discard() }
                     }
+                }
+                .alert("Use the cloud?", isPresented: $rewriteConsent) {
+                    Button("Use the cloud") { Task { await composer.rewriteInCloud() } }
+                    Button("Keep the flags", role: .cancel) {}
+                } message: {
+                    Text(composer.kit.texts.rewriteConsent)
                 }
             }
         }

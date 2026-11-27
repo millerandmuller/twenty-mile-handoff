@@ -141,6 +141,8 @@ final class AlertStore {
         let confirmedFlags: [String]
         let unitId: String
         let unitUid: String
+        /// The measured trace line, "On device 2.4 s, 2 flags. Cloud 1.1 s, 0 flags."; empty when typed by hand.
+        var trace: String = ""
     }
 
     /// Not awaited: offline, the completion only fires after the server confirms.
@@ -156,7 +158,7 @@ final class AlertStore {
             "unitId": alert.unitId,
             "unitUid": alert.unitUid,
             "platform": "ios",
-        ], what: "An alert")
+        ].merging(alert.trace.isEmpty ? [:] : ["trace": alert.trace]) { a, _ in a }, what: "An alert")
     }
 
     struct NewUpdate {
@@ -182,7 +184,7 @@ final class AlertStore {
             "unitId": a.unitId,
             "unitUid": a.unitUid,
             "platform": "ios",
-        ], what: "An update")
+        ].merging(a.trace.isEmpty ? [:] : ["trace": a.trace]) { x, _ in x }, what: "An update")
     }
 
     private func write(_ collection: String, _ data: [String: Any], what: String) {

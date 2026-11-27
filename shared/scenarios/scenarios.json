@@ -1,5 +1,5 @@
 {
-  "about": "Curated demo scenarios. No real patient. Written from published protocol content, not from any ambulance service. T-01 has one curated update, written 20 minutes after the first alert (first ETA 35 min, new ETA 15 min); its wording and the course of the values are not sourced.",
+  "about": "Curated demo scenarios. No real patient. Written from published protocol content, not from any ambulance service. T-01 has one curated update, written 20 minutes after the first alert (first ETA 35 min, new ETA 15 min); its wording and the course of the values are not sourced. T-04 is a dictated note that the iPhone's on-device model does not write cleanly (measured 2026-11-27: blocked by the check in 5 of 5 runs; the cloud model wrote it cleanly in 5 of 5).",
   "scenarios": [
     {
       "id": "T-01",
@@ -26,6 +26,12 @@
       "title": "STEMI",
       "alertType": "stemi",
       "note": "STEMI alert. 60s male. chest pain 40 min. 12-lead: STEMI. SBP 104, pulse 58, pulse ox 93%. aspirin given, oxygen given, IV in. pain unchanged. ETA 45 min"
+    },
+    {
+      "id": "T-04",
+      "title": "Stroke, dictated",
+      "alertType": "stroke",
+      "note": "Stroke alert. 80s male. Last known well 09:45 per wife. Cincinnati positive, facial droop left, arm drift left. Blood glucose 98. Blood pressure 162 over 94, heart rate 88, pulse ox 97 percent, GCS 15. No change en route. ETA 20 minutes."
     }
   ]
 }

@@ -47,6 +47,7 @@ export async function onDeviceState(): Promise<OnDeviceState> {
 export class AlertWriter {
   private readonly onDeviceOnly: GenerativeModel;
   private readonly hybrid: GenerativeModel;
+  private readonly cloudOnly: GenerativeModel;
 
   constructor(app: FirebaseApp) {
     const ai = getAI(app, { backend: new GoogleAIBackend() });
@@ -56,6 +57,13 @@ export class AlertWriter {
     };
     this.onDeviceOnly = getGenerativeModel(ai, { mode: InferenceMode.ONLY_ON_DEVICE, ...shared });
     this.hybrid = getGenerativeModel(ai, { mode: InferenceMode.PREFER_ON_DEVICE, ...shared });
+    this.cloudOnly = getGenerativeModel(ai, { mode: InferenceMode.ONLY_IN_CLOUD, ...shared });
+  }
+
+  /** "Rewrite in the cloud": the cloud model alone, after her consent. The source still comes from the SDK. */
+  async writeInCloud(prompt: string): Promise<Generation> {
+    const result = await this.cloudOnly.generateContent(prompt);
+    return { text: result.response.text(), source: sourceOf(result.response.inferenceSource, true) };
   }
 
   /** Must run on a user gesture (Chrome requirement); reports download progress 0..1. */

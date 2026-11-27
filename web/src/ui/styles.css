@@ -119,6 +119,9 @@ dialog.consent::backdrop { background: rgba(0, 0, 0, 0.45); }
 .fields dd.unstated { color: var(--muted); font-style: italic; }
 @media (max-width: 600px) { .fields, .field { grid-template-columns: 1fr; } .field > span { padding-top: 0; } }
 .acked { color: var(--ok); font-weight: 700; margin: 0; }
+.trace { color: var(--muted); font-variant-numeric: tabular-nums; margin: -6px 0 12px; }
+.offer:empty { display: none; }
+.offer { margin: 0 0 12px; }
 .update-line { margin: -8px 0 12px; }
 .changed-tag { font-weight: 400; }
 .ack-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }

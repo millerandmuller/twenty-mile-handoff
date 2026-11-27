@@ -174,7 +174,7 @@ struct ComposerView: View {
             app.dictation.stop()
             Task { await composer.write(online: app.connectivity.online, cloudPolicy: app.policy.cloudFallbackEnabled) }
         } label: {
-            Text(composer.writing ? "Writing on device" : (composer.updating == nil ? "Write alert" : "Write update"))
+            Text(composer.writingInCloud ? "Writing in the cloud" : composer.writing ? "Writing on device" : (composer.updating == nil ? "Write alert" : "Write update"))
                 .font(.title3.bold())
                 .frame(maxWidth: .infinity, minHeight: 60)
         }
@@ -202,7 +202,8 @@ struct StatusHeader: View {
                     .accessibilityLabel("Queued alerts: \(app.store.queued)")
             }
             Text(composer.deviceNote.isEmpty ? composer.deviceState.text : composer.deviceNote).foregroundStyle(.secondary)
-            Text(app.policy.cloudFallbackEnabled ? "Cloud fallback asks first" : "Cloud fallback off by policy")
+            // The rule, in the same words as the README.
+            Text(app.policy.cloudFallbackEnabled ? composer.kit.texts.cloudRule : composer.kit.texts.policyOff)
                 .foregroundStyle(.secondary)
         }
         .font(.callout)

@@ -66,16 +66,21 @@ struct AlertWriter: Sendable {
         return Generation(text: response.content, source: onDevice ? .onDevice : .inCloud)
     }
 
+    /// "Rewrite in the cloud": the cloud model alone, after her consent, with the same options as the hybrid call.
+    /// Also returns the model version the SDK reports, as evidence of where the answer came from.
+    func writeInCloud(prompt: String) async throws -> (Generation, String) {
+        let ai = FirebaseAI.firebaseAI(backend: .googleAI())
+        let session = ai.generativeModelSession(model: .geminiModel(name: cloudModel))
+        let response = try await session.respond(to: prompt, options: Self.options)
+        let version = response.rawResponse.modelVersion
+        let onDevice = version == Self.onDeviceModelVersion
+        return (Generation(text: response.content, source: onDevice ? .onDevice : .inCloud), version)
+    }
+
     #if DEBUG
-        /// Measurement only: the cloud model alone, with the same options as the hybrid call.
-        /// Returns the model version the SDK reports, as evidence of where the answer came from.
+        /// Measurement only: the same call as "Rewrite in the cloud".
         func writeInCloudForMeasurement(prompt: String) async throws -> (Generation, String) {
-            let ai = FirebaseAI.firebaseAI(backend: .googleAI())
-            let session = ai.generativeModelSession(model: .geminiModel(name: cloudModel))
-            let response = try await session.respond(to: prompt, options: Self.options)
-            let version = response.rawResponse.modelVersion
-            let onDevice = version == Self.onDeviceModelVersion
-            return (Generation(text: response.content, source: onDevice ? .onDevice : .inCloud), version)
+            try await writeInCloud(prompt: prompt)
         }
     #endif
 }

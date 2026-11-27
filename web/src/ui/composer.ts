@@ -17,13 +17,15 @@ import {
 } from "../core/format";
 import { parseAlertOutput } from "../core/parse";
 import { changedFields, checkUpdate, mergeUpdate, vitalChanges } from "../core/update";
+import { isQuotaError, traceText, type TraceStep } from "../core/trace";
+import aiConfig from "../../../shared/ai-config.json";
 import { buildPrompt, noteTooLong } from "../core/prompt";
 import { etaMinutesFrom } from "../core/time";
 import { AlertWriter, onDeviceState, type OnDeviceState } from "../services/ai";
 import { saveAlert, saveUpdate, watchUnitAlerts, watchUnitUpdates, type AlertSource, type StoredAlert, type UnitUpdate } from "../services/alerts";
 import { firebaseServices } from "../services/firebase";
 import { watchCloudPolicy } from "../services/policy";
-import { sourceBadge } from "./alert-card";
+import { sourceBadge, traceLine } from "./alert-card";
 import { clockTime, h, onlineState } from "./dom";
 import { accountName, requireRole, signOutButton } from "./session";
 
@@ -46,7 +48,11 @@ interface Draft {
   source: AlertSource;
   confirmed: Set<string>;
   update: UpdateTarget | null;
+  /** Each model run for this draft, measured: where, how long, how many flags. */
+  trace: TraceStep[];
 }
+
+const TEXTS = aiConfig.texts;
 
 const MANUAL = "Type the alert in the fields; it will be sent as typed.";
 const UPDATE_MANUAL = 'Type the changed values into the fields; the update will say "Typed by medic".';
@@ -108,6 +114,8 @@ function startComposer(root: HTMLElement, user: User): void {
   let updating: UpdateTarget | null = null;
   let unitAlerts: StoredAlert[] = [];
   let unitUpdates: UnitUpdate[] = [];
+  /** Re-renders the open review's cloud offer when signal or policy change. */
+  let refreshOffer: () => void = () => undefined;
 
   // ----- header -----
   const connection = h("span", { class: "status" });
@@ -177,7 +185,8 @@ function startComposer(root: HTMLElement, user: User): void {
     connection.textContent = online ? "Online" : "No signal";
     connection.className = `status ${online ? "ok" : "warn"}`;
     modelLine.textContent = modelStateText(deviceState);
-    policyLine.textContent = cloudPolicy ? "Cloud fallback asks first" : "Cloud fallback off by policy";
+    // The rule, in the same words as the README.
+    policyLine.textContent = cloudPolicy ? TEXTS.cloudRule : TEXTS.policyOff;
     downloadBtn.hidden = deviceState !== "downloadable";
   };
   const refreshDevice = async () => {
@@ -187,10 +196,12 @@ function startComposer(root: HTMLElement, user: User): void {
   onlineState((o) => {
     online = o;
     refreshStatus();
+    refreshOffer();
   });
   watchCloudPolicy(app, (enabled) => {
     cloudPolicy = enabled;
     refreshStatus();
+    refreshOffer();
   });
   void refreshDevice();
   downloadBtn.addEventListener("click", () => {
@@ -283,12 +294,15 @@ function startComposer(root: HTMLElement, user: User): void {
   });
 
   // ----- writing -----
-  const askConsent = (): Promise<boolean> =>
+  const askConsent = (
+    text = "No on-device model is available. Use the cloud for this alert? No name or birth date is collected.",
+    noLabel = "Type it myself",
+  ): Promise<boolean> =>
     new Promise((resolve) => {
       const yes = h("button", { type: "button", class: "primary" }, "Use the cloud");
-      const no = h("button", { type: "button" }, "Type it myself");
+      const no = h("button", { type: "button" }, noLabel);
       consent.replaceChildren(
-        h("p", {}, "No on-device model is available. Use the cloud for this alert? No name or birth date is collected."),
+        h("p", {}, text),
         h("div", { class: "row" }, yes, no),
       );
       let answered = false;
@@ -308,18 +322,20 @@ function startComposer(root: HTMLElement, user: User): void {
   const startManual = (reason: string) => {
     // An update typed by hand starts from the alert as it stands; she changes the values.
     const fields = updating ? { ...updating.base } : emptyFields();
-    draft = { alertType, note: note.value, fields, source: "manual", confirmed: new Set(), update: updating };
+    draft = { alertType, note: note.value, fields, source: "manual", confirmed: new Set(), update: updating, trace: [] };
     draft.fields.alert = alertTypeLabel(alertType);
     renderReview(updating ? reason.replace(MANUAL, UPDATE_MANUAL) : reason);
   };
 
-  const startReview = (text: string, source: AlertSource) => {
+  const startReview = (text: string, source: AlertSource, ms: number) => {
     let fields = parseAlertOutput(text);
     if (!hasContent(fields)) return startManual(NO_USABLE_ALERT);
     // An update: the model wrote only what changed into the ten lines; the code merges it.
     if (updating) fields = mergeUpdate(updating.base, fields);
     fields.alert = alertTypeLabel(alertType); // the medic picked the type; the model does not get to rename it
-    draft = { alertType, note: note.value, fields, source, confirmed: new Set(), update: updating };
+    const d: Draft = { alertType, note: note.value, fields, source, confirmed: new Set(), update: updating, trace: [] };
+    d.trace = [{ source, ms, flags: unresolvedFlags(d).length }];
+    draft = d;
     renderReview("");
   };
 
@@ -335,8 +351,9 @@ function startComposer(root: HTMLElement, user: User): void {
     try {
       if (deviceState === "available") {
         try {
+          const started = performance.now();
           const out = await withTimeout(writer.write(prompt, false), WRITE_TIMEOUT_MS);
-          return startReview(out.text, out.source);
+          return startReview(out.text, out.source, Math.round(performance.now() - started));
         } catch (err) {
           console.warn("On-device inference failed.", err);
           modelLine.textContent = "The on-device model did not answer for this alert";
@@ -346,11 +363,13 @@ function startComposer(root: HTMLElement, user: User): void {
       if (!online) return startManual("Type the alert in the fields; it will be sent as typed.");
       if (!(await askConsent())) return startManual("Type the alert in the fields; it will be sent as typed.");
       writeBtn.textContent = "Writing in the cloud";
+      const started = performance.now();
       const out = await withTimeout(writer.write(prompt, true), WRITE_TIMEOUT_MS);
-      startReview(out.text, out.source);
+      startReview(out.text, out.source, Math.round(performance.now() - started));
     } catch (err) {
       console.error("Alert writing failed.", err);
-      startManual("The alert could not be written. Type it in the fields; it will be sent as typed.");
+      const why = isQuotaError(String(err)) ? "The cloud is not available right now." : "The alert could not be written.";
+      startManual(`${why} Type it in the fields; it will be sent as typed.`);
     } finally {
       writeBtn.disabled = false;
       note.readOnly = false;
@@ -363,6 +382,44 @@ function startComposer(root: HTMLElement, user: User): void {
     if (!draft) return;
     const d = draft;
     const notePanel = h("div", { class: "said" });
+    const offer = h("div", { class: "offer" });
+    const rewriteMessage = h("p", { class: "note", "aria-live": "polite" });
+    // "Rewrite in the cloud": only for an on-device draft the check flags, with signal, if policy allows, once.
+    const renderOffer = () => {
+      const cloudDone = d.trace.some((s) => s.source === "in_cloud");
+      const show = d.source === "on_device" && online && cloudPolicy && !cloudDone && unresolvedFlags(d).length > 0;
+      if (!show) return void offer.replaceChildren();
+      const b = h("button", { type: "button" }, TEXTS.rewriteButton);
+      b.addEventListener("click", () => void rewrite(b));
+      offer.replaceChildren(b);
+    };
+    const rewrite = async (b: HTMLButtonElement) => {
+      if (!(await askConsent(TEXTS.rewriteConsent, "Keep the flags"))) return;
+      if (draft !== d) return;
+      b.disabled = true;
+      b.textContent = "Writing in the cloud";
+      rewriteMessage.textContent = "";
+      const started = performance.now();
+      try {
+        const out = await withTimeout(writer.writeInCloud(buildPrompt(d.alertType, d.note.trim())), WRITE_TIMEOUT_MS);
+        const ms = Math.round(performance.now() - started);
+        let fields = parseAlertOutput(out.text);
+        if (!hasContent(fields)) throw new Error("no usable alert");
+        if (d.update) fields = mergeUpdate(d.update.base, fields);
+        fields.alert = alertTypeLabel(d.alertType);
+        if (draft !== d) return;
+        const next: Draft = { ...d, fields, source: out.source, confirmed: new Set(), trace: [] };
+        next.trace = [...d.trace, { source: out.source, ms, flags: unresolvedFlags(next).length }];
+        draft = next;
+        renderReview("");
+      } catch (err) {
+        console.error("Cloud rewrite failed.", err);
+        // The on-device draft and its flags stay; she resolves them by hand.
+        rewriteMessage.textContent = isQuotaError(String(err)) ? TEXTS.cloudUnavailable : TEXTS.cloudFailed;
+        renderOffer();
+      }
+    };
+    refreshOffer = renderOffer;
     const changesPanel = h("div", { class: "changes" });
     const flagsPanel = h("div", { class: "flags", "aria-live": "polite" });
     const confirmBtn = h("button", { type: "button", class: "primary" }, "Confirm and send");
@@ -379,6 +436,7 @@ function startComposer(root: HTMLElement, user: User): void {
       for (const [key, input] of inputs) input.classList.toggle("flagged", flags.some((f) => f.field === key));
       flagsPanel.replaceChildren(...flags.map((f) => flagRow(f)));
       confirmBtn.disabled = !canSend(d);
+      renderOffer();
       if (d.update) {
         // What the update changes: vital signs by label ("GCS 14 → 11"), the other fields by name.
         const changed = changedFields(d.update.base, d.fields);
@@ -452,6 +510,7 @@ function startComposer(root: HTMLElement, user: User): void {
         unitId: accountName(user),
         unitUid: user.uid,
         platform: "web" as const,
+        ...(d.source === "manual" ? {} : { trace: traceText(d.trace) }),
       };
       if (d.update) {
         // The countdown moves only if this update states a new ETA.
@@ -479,7 +538,10 @@ function startComposer(root: HTMLElement, user: User): void {
     });
 
     const title = d.update ? `Update ${d.update.number}, check before sending` : "Draft alert, check before sending";
-    const parts: Node[] = [h("header", {}, h("h2", {}, title), sourceBadge(d.source))];
+    const parts: Node[] = [h("header", {}, h("h2", {}, title), sourceBadge(d.source, "web"))];
+    const trace = d.source === "manual" ? null : traceLine(traceText(d.trace));
+    if (trace) parts.push(trace);
+    parts.push(offer, rewriteMessage);
     if (message) parts.push(h("p", { class: "note" }, message));
     review.replaceChildren(
       ...parts,

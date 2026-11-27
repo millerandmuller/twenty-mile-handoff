@@ -1,17 +1,18 @@
 // The alert in the fixed field order, shared by the board and the composer preview.
 import { FIELDS, NOT_STATED, type AlertFields } from "../core/format";
 import { changedFields, vitalChanges } from "../core/update";
+import { modelLabel, type Platform } from "../core/trace";
 import type { AlertSource } from "../services/alerts";
 import { h } from "./dom";
 
-const SOURCE_LABEL: Record<AlertSource, string> = {
-  on_device: "On device",
-  in_cloud: "Cloud",
-  manual: "Typed by medic",
-};
+/** "On device, Apple", "On device, Gemini Nano", "Cloud, Gemini" or "Typed by medic", from the source the SDK reported. */
+export function sourceBadge(source: AlertSource, platform: Platform): HTMLElement {
+  return h("span", { class: `badge badge-${source}` }, modelLabel(source, platform));
+}
 
-export function sourceBadge(source: AlertSource): HTMLElement {
-  return h("span", { class: `badge badge-${source}` }, SOURCE_LABEL[source]);
+/** The measured trace line under the badge, stored with the alert. */
+export function traceLine(trace: string | undefined): HTMLElement | null {
+  return trace ? h("p", { class: "trace" }, trace) : null;
 }
 
 /** What the card shows changed: the version before the latest update, and that update's number. */

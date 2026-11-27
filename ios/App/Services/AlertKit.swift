@@ -17,6 +17,17 @@ struct AlertKit: Sendable {
     let collection: String
     let updateCollection: String
     let unitEmailPattern: String
+    let texts: Texts
+
+    /// Words shown on both platforms and quoted in the README (shared/ai-config.json).
+    struct Texts: Decodable, Sendable {
+        let cloudRule: String
+        let policyOff: String
+        let rewriteButton: String
+        let rewriteConsent: String
+        let cloudUnavailable: String
+        let cloudFailed: String
+    }
 
     struct Scenario: Decodable, Identifiable, Sendable {
         let id: String
@@ -43,6 +54,7 @@ struct AlertKit: Sendable {
         let remoteConfig: RemoteConfig
         let collection: String
         let updateCollection: String
+        let texts: Texts
         let accounts: Accounts
     }
 
@@ -74,7 +86,8 @@ struct AlertKit: Sendable {
             cloudFallbackDefault: ai.remoteConfig.cloudFallbackDefault,
             collection: ai.collection,
             updateCollection: ai.updateCollection,
-            unitEmailPattern: ai.accounts.unitEmailPattern
+            unitEmailPattern: ai.accounts.unitEmailPattern,
+            texts: ai.texts
         )
     }
 }

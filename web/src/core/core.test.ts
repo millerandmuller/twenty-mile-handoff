@@ -8,6 +8,8 @@ import { parseAlertOutput } from "./parse";
 import { buildPrompt, noteTooLong } from "./prompt";
 import updateTests from "../../../shared/update-tests.json";
 import { checkUpdate, mergeUpdate, vitalChanges } from "./update";
+import traceTests from "../../../shared/trace-tests.json";
+import { isQuotaError, modelLabel, traceText, type Platform, type TraceSource, type TraceStep } from "./trace";
 
 describe("check (shared vectors)", () => {
   for (const c of checkTests.cases) {
@@ -77,5 +79,17 @@ describe("update after the first alert (shared vectors)", () => {
     it(`check over both notes: ${c.name}`, () => {
       expect(checkUpdate(c.fields as AlertFields, alertTypeLabel(c.alertType), c.notes, c.update).map(flagId)).toEqual(c.flags);
     });
+  }
+});
+
+describe("badge, trace line and quota check (shared vectors)", () => {
+  for (const c of traceTests.labels) {
+    it(`label ${c.source} ${c.platform}`, () => expect(modelLabel(c.source as TraceSource, c.platform as Platform)).toBe(c.expected));
+  }
+  for (const c of traceTests.traces) {
+    it(`trace: ${c.name}`, () => expect(traceText(c.steps as TraceStep[])).toBe(c.expected));
+  }
+  for (const c of traceTests.quota) {
+    it(`quota: ${c.text.slice(0, 40)}`, () => expect(isQuotaError(c.text)).toBe(c.expected));
   }
 });

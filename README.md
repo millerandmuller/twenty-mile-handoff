@@ -11,7 +11,9 @@ A rural paramedic dictates or types what she sees while the ambulance has no sig
 
 ## Why hybrid inference
 
-The dead zone is working time. The model's task is short and structured: turn a note of a few hundred characters into ten labelled lines. That suits an on-device model, and it is exactly the work that otherwise waits for the signal. The cloud is a labelled fallback that asks first, and the service can switch it off.
+The dead zone is working time. Without signal only the device can write, so the alert is written on the phone. Her note leaves the phone only with her consent. The model's task is short and structured: turn a note of a few hundred characters into ten labelled lines.
+
+The rule, in the words the app shows under its status: "Without signal, the alert is always written on this device. With signal, if the check flags the on-device draft, the app offers to rewrite it in the cloud and asks first." The offer reads "Rewrite in the cloud", and the question before it: "The check flagged the on-device draft. Use the cloud for this alert? No name or birth date is collected." The cloud's answer goes through the same check; if it is flagged too, the flags stay and she resolves them by hand. If the cloud refuses (for example the quota), the app says "The cloud is not available right now. The flags stay; resolve them by hand." With the Remote Config switch off, the app shows "Cloud fallback off by policy" and never offers the cloud. Under the model badge a trace line shows only measured values, for example "On device 2.2 s, 2 flags. Cloud 0.9 s, 0 flags.", and the board shows the same line with the alert.
 
 | Principle | What the product does |
 |---|---|
@@ -19,7 +21,7 @@ The dead zone is working time. The model's task is short and structured: turn a 
 | Everything she said | The same check runs the other way: a number or listed term from her note that is in no field is shown in her own words ("glucose 112" is not in the alert), and sending is blocked until she types it in or decides to leave it out. |
 | The dead zone is working time | On-device is the primary model. Firestore offline persistence keeps written alerts as pending writes: "Queued: 1" is Firestore's own pending-write state, and the alert sends itself on reconnect. |
 | No identifiers, by design | There is no field for name, birth date or address. The alert carries an age band and sex. |
-| Every alert shows which model wrote it | The badge comes from the SDK's inference source (`response.inferenceSource` on web, `rawResponse.modelVersion` on iOS). |
+| Every alert shows which model wrote it | The badge names it ("On device, Apple", "On device, Gemini Nano", "Cloud, Gemini", "Typed by medic") from the source the SDK reports (`response.inferenceSource` on web, `rawResponse.modelVersion` on iOS). |
 
 ## Updates from the dead zone
 
@@ -32,10 +34,11 @@ The curated scenario T-01 has one curated update, "GCS now 11, SBP 190, vomited 
 | Step | iPhone (SwiftUI) | Chrome (TypeScript) |
 |---|---|---|
 | Dictation | Apple on-device speech recognition (`requiresOnDeviceRecognition`). This is speech-to-text, not generative inference. | none (typed input) |
-| Writing the alert | **Firebase AI Logic** `HybridModel`: Apple Foundation Models on device as primary, Gemini in the cloud as secondary after consent | **Firebase AI Logic** hybrid mode: Gemini Nano on device (`ONLY_ON_DEVICE` before consent, `PREFER_ON_DEVICE` after) |
+| Writing the alert | **Firebase AI Logic**: Apple Foundation Models on device (`systemModel`). If the check flags that draft, with signal and her consent: Gemini in the cloud (`geminiModel`). Without an on-device model: `HybridModel` with Gemini as secondary, after consent | **Firebase AI Logic**: Gemini Nano on device (`ONLY_ON_DEVICE`). If the check flags that draft, with signal and her consent: Gemini in the cloud (`ONLY_IN_CLOUD`). Without an on-device model: `PREFER_ON_DEVICE` after consent |
+| Badge and trace | "On device, Apple" or "Cloud, Gemini", from `rawResponse.modelVersion`; the trace line under it | "On device, Gemini Nano" or "Cloud, Gemini", from `response.inferenceSource`; the trace line under it |
 | Check, both directions | `HandoffCore` (Swift) | `src/core/check.ts` |
 | Queue and send | Firestore with persistent cache | Firestore with persistent local cache |
-| Cloud fallback policy | Remote Config, real-time | Remote Config, real-time (`onConfigUpdate`) |
+| Cloud fallback policy | Remote Config, real-time: off removes the offer | Remote Config, real-time (`onConfigUpdate`): off removes the offer |
 | Abuse protection | App Check (App Attest; debug provider in development) | App Check (reCAPTCHA Enterprise; debug token on localhost) |
 | Hospital board | none | Firestore listener. **No AI runs on the board.** |
 
@@ -52,7 +55,8 @@ Both clients bundle the same files from [`shared/`](shared):
 - `prompts/alert-prompt.txt`: the prompt with one worked example, about 700 tokens with a note and the answer (the cap is 1,500)
 - `check-rules.json`: synonyms (for example "pulse ox" and "pulse oximetry"), the listed terms the check watches, negations, vital-sign labels, and the words shown for each kind of flag
 - `check-tests.json`, `parse-tests.json`: test vectors that **both** implementations must pass
-- `scenarios/scenarios.json`: the three curated scenarios (stroke, trauma, STEMI) and the curated update to the stroke scenario
+- `scenarios/scenarios.json`: four curated scenarios (stroke, trauma, STEMI, and a dictated stroke note, T-04, that the iPhone's on-device model does not write cleanly: blocked by the check in 5 of 5 measured runs) and the curated update to the stroke scenario
+- `trace-tests.json`: vectors for the badge text, the trace line and recognising a cloud quota refusal
 - `update-tests.json`: vectors for merging an update, showing its changes and checking it over both notes
 
 The model answers in labelled lines that the app parses, rather than JSON. On iOS, hybrid structured output is not documented yet, and the same prompt must run on both platforms.

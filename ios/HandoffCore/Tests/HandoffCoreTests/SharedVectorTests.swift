@@ -173,4 +173,21 @@ final class SharedVectorTests: XCTestCase {
             XCTAssertEqual(flags.map(\.id), c.flags, c.name)
         }
     }
+
+    private struct TraceCases: Decodable {
+        struct Label: Decodable { let source: String; let platform: String; let expected: String }
+        struct Trace: Decodable { let name: String; let steps: [ModelTrace.Step]; let expected: String }
+        struct Quota: Decodable { let text: String; let expected: Bool }
+        let labels: [Label]
+        let traces: [Trace]
+        let quota: [Quota]
+    }
+
+    func testTraceVectors() throws {
+        let cases = try JSONDecoder().decode(TraceCases.self, from: data("trace-tests.json"))
+        XCTAssertGreaterThan(cases.labels.count, 0)
+        for c in cases.labels { XCTAssertEqual(ModelTrace.modelLabel(source: c.source, platform: c.platform), c.expected) }
+        for c in cases.traces { XCTAssertEqual(ModelTrace.text(c.steps), c.expected, c.name) }
+        for c in cases.quota { XCTAssertEqual(ModelTrace.isQuotaError(c.text), c.expected, c.text) }
+    }
 }

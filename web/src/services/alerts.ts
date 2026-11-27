@@ -31,6 +31,8 @@ export interface NewAlert {
   unitId: string;
   unitUid: string;
   platform: "web" | "ios";
+  /** The measured trace line under the model badge; absent when typed by hand. */
+  trace?: string;
 }
 
 export interface StoredAlert extends NewAlert {
@@ -56,6 +58,8 @@ export interface StoredUpdate {
   confirmedFlags: string[];
   /** The ETA stated in this update; null when it left the ETA as it was. */
   etaMinutes: number | null;
+  platform: "web" | "ios";
+  trace?: string;
   writtenAt: Date;
   receivedAt: Date | null;
   status: "sent" | "acknowledged";
@@ -94,6 +98,7 @@ function fromSnapshot(snap: QueryDocumentSnapshot): StoredAlert {
     unitId: d.unitId,
     unitUid: d.unitUid,
     platform: d.platform,
+    trace: typeof d.trace === "string" ? d.trace : undefined,
     writtenAt: toDate(d.writtenAt) ?? new Date(),
     receivedAt: toDate(d.receivedAt),
     status: d.status,
@@ -119,6 +124,8 @@ function updateFromSnapshot(snap: QueryDocumentSnapshot): StoredUpdate {
     inferenceSource: d.inferenceSource,
     confirmedFlags: d.confirmedFlags ?? [],
     etaMinutes: d.etaMinutes ?? null,
+    platform: d.platform,
+    trace: typeof d.trace === "string" ? d.trace : undefined,
     writtenAt: toDate(d.writtenAt) ?? new Date(),
     receivedAt: toDate(d.receivedAt),
     status: d.status,

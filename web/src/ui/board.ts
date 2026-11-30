@@ -3,18 +3,19 @@
 import type { User } from "firebase/auth";
 import type { Firestore } from "firebase/firestore";
 import { alertTypeLabel } from "../core/format";
-import { countdownText, currentArrival, minutesWithoutSignal } from "../core/time";
+import { countdownText, currentArrival } from "../core/time";
 import { acknowledgeCard, watchBoardAlerts, watchBoardUpdates, type StoredAlert, type StoredUpdate } from "../services/alerts";
 import { firebaseServices } from "../services/firebase";
 import { boardTraceLine, fieldList, sourceBadge } from "./alert-card";
 import { clockTime, h, onlineState } from "./dom";
+import { rideElement, tickRideLines } from "./ride-line";
 import { accountName, requireRole, signOutButton } from "./session";
 
 function deadZoneLine(alert: StoredAlert): string {
   const written = `Written ${clockTime(alert.writtenAt)}`;
   if (!alert.receivedAt) return written;
-  const received = `received ${clockTime(alert.receivedAt)}`;
-  return minutesWithoutSignal(alert.writtenAt, alert.receivedAt) >= 1 ? `${written} without signal, ${received}` : `${written}, ${received}`;
+  // The phone knows when it wrote, the server when it received; neither knows the coverage in between.
+  return `${written}, received ${clockTime(alert.receivedAt)}`;
 }
 
 /** "Update 2, written 14:58, received 15:02", then its acknowledgement time once there is one. */
@@ -78,6 +79,7 @@ function alertCard(db: Firestore, user: User, alert: StoredAlert, updates: Store
     h("p", { class: "meta" }, `Unit ${alert.unitId} · ${deadZoneLine(alert)} · `, sourceBadge(alert.inferenceSource, alert.platform)),
     boardTraceLine(alert.trace),
     ...updates.map(updateLine),
+    rideElement(alert, updates, new Date()),
     fieldList(last ? last.fields : alert.fields, last ? { before, number: last.number } : undefined),
     confirmed,
     ackControl(db, user, alert, updates),
@@ -163,7 +165,10 @@ function startBoard(root: HTMLElement, user: User): void {
     },
     failed,
   );
-  setInterval(() => tickCountdowns(list), 1000);
+  setInterval(() => {
+    tickCountdowns(list);
+    tickRideLines(list, new Date());
+  }, 1000);
 }
 
 const root = document.getElementById("app");

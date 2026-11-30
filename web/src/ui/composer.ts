@@ -15,6 +15,16 @@ import {
   type AlertFields,
   type FieldKey,
 } from "../core/format";
+import {
+  likelyCauses,
+  limitViolations,
+  rejectedRecord,
+  rejectionText,
+  violationText,
+  type LimitViolation,
+  type LinkedAlert,
+  type RejectedKind,
+} from "../core/limits";
 import { parseAlertOutput } from "../core/parse";
 import { changedFields, checkUpdate, etaChange, mergeUpdate, vitalChanges } from "../core/update";
 import { cloudErrorKind, traceText, type TraceStep } from "../core/trace";
@@ -22,11 +32,13 @@ import aiConfig from "../../../shared/ai-config.json";
 import { buildPrompt, noteTooLong } from "../core/prompt";
 import { canUpdate, etaMinutesFrom } from "../core/time";
 import { AlertWriter, onDeviceState, type OnDeviceState } from "../services/ai";
-import { saveAlert, saveUpdate, watchUnitAlerts, watchUnitUpdates, type AlertSource, type StoredAlert, type UnitUpdate } from "../services/alerts";
+import { saveAlert, saveUpdate, watchUnitAlerts, watchUnitUpdates, type AlertSource, type NewAlert, type Refusal, type StoredAlert, type UnitUpdate } from "../services/alerts";
 import { firebaseServices } from "../services/firebase";
 import { watchCloudPolicy } from "../services/policy";
+import { keepRejectedWrite } from "../services/rejected-writes";
 import { sourceBadge, traceLine } from "./alert-card";
 import { clockTime, h, onlineState } from "./dom";
+import { rideElement } from "./ride-line";
 import { accountName, requireRole, signOutButton } from "./session";
 
 /** The alert an update is for: what it says now and everything she said for it so far. */
@@ -95,7 +107,12 @@ function unresolvedFlags(d: Draft): Flag[] {
 
 /** An update that changes nothing in the alert is not sent. */
 function canSend(d: Draft): boolean {
-  return unresolvedFlags(d).length === 0 && hasContent(d.fields) && (!d.update || changedFields(d.update.base, d.fields).length > 0);
+  return (
+    unresolvedFlags(d).length === 0 &&
+    limitViolations(d.fields, d.note).length === 0 &&
+    hasContent(d.fields) &&
+    (!d.update || changedFields(d.update.base, d.fields).length > 0)
+  );
 }
 
 function modelStateText(state: OnDeviceState): string {
@@ -144,6 +161,9 @@ function startComposer(root: HTMLElement, user: User): void {
   const note = h("textarea", { rows: "5", placeholder: "Type the findings in your own shorthand.", "aria-label": "Field note" });
   const writeBtn = h("button", { type: "button", class: "primary" }, "Write alert");
   const composeError = h("p", { class: "error", role: "alert" });
+  // Writes the server refused, one entry each, until she dismisses it.
+  const refusals = h("div", { class: "refusals", role: "alert" });
+  const refusedIds = new Set<string>();
   const typeSegments = h("div", { class: "segments", role: "group", "aria-label": "Alert type" }, ...typeButtons);
   const banner = h("div", { class: "update-banner", hidden: true });
   const curated = h("p", { class: "curated" });
@@ -182,6 +202,7 @@ function startComposer(root: HTMLElement, user: User): void {
       curated,
       writeBtn,
       composeError,
+      refusals,
     ),
     review,
     h("section", {}, h("h2", {}, "Sent from this unit"), unitList),
@@ -304,6 +325,64 @@ function startComposer(root: HTMLElement, user: User): void {
     unitUpdates = updates;
     renderUnit();
   });
+
+  // ----- refused writes -----
+  const reportRefusal = (kind: RejectedKind, written: NewAlert & { alertId?: string; number?: number }, r: Refusal) => {
+    const refusedAt = new Date();
+    refusedIds.add(r.documentId);
+    const linked = written.alertId;
+    const alert = unitAlerts.find((a) => a.id === linked);
+    const linkedAlert: LinkedAlert | null = !linked
+      ? null
+      : refusedIds.has(linked)
+        ? "rejected"
+        : !alert
+          ? "missing"
+          : alert.pending
+            ? "queued"
+            : "listed";
+    const dismiss = h("button", { type: "button", class: "quiet" }, "Dismiss");
+    const entry = h(
+      "div",
+      { class: "refusal" },
+      h(
+        "p",
+        { class: "error" },
+        rejectionText({
+          kind,
+          type: alertTypeLabel(written.alertType),
+          number: written.number ?? null,
+          written: clockTime(r.writtenAt),
+          refused: clockTime(refusedAt),
+          code: r.code,
+        }),
+      ),
+    );
+    // Development server only; removed from every production build.
+    if (import.meta.env.DEV) {
+      const unitMatches = auth.currentUser?.uid === written.unitUid;
+      const causes = likelyCauses({
+        code: r.code,
+        fields: written.fields,
+        note: written.sourceText,
+        trace: written.trace ?? null,
+        number: written.number ?? null,
+        etaMinutes: written.etaMinutes,
+        ageSeconds: (refusedAt.getTime() - r.writtenAt.getTime()) / 1000,
+        unitMatches,
+        linkedAlert,
+      });
+      keepRejectedWrite(
+        rejectedRecord(written, {
+          kind, documentId: r.documentId, writtenAt: r.writtenAt, refusedAt, errorCode: r.code, unitMatches, linkedAlert, likelyCauses: causes,
+        }),
+      );
+      entry.append(...causes.map((c) => h("p", { class: "note" }, `Likely: ${c}`)));
+    }
+    dismiss.addEventListener("click", () => entry.remove());
+    entry.append(dismiss);
+    refusals.append(entry);
+  };
 
   // ----- writing -----
   const askConsent = (
@@ -453,8 +532,9 @@ function startComposer(root: HTMLElement, user: User): void {
         h("p", { class: "source" }, ...markUsedWords(d.note || "(nothing typed)", used).map((w) => (w.used ? h("mark", {}, w.text) : w.text))),
       );
       const flags = unresolvedFlags(d);
-      for (const [key, input] of inputs) input.classList.toggle("flagged", flags.some((f) => f.field === key));
-      flagsPanel.replaceChildren(...flags.map((f) => flagRow(f)));
+      const over = limitViolations(d.fields, d.note);
+      for (const [key, input] of inputs) input.classList.toggle("flagged", [...flags, ...over].some((f) => f.field === key));
+      flagsPanel.replaceChildren(...over.map(limitRow), ...flags.map((f) => flagRow(f)));
       confirmBtn.disabled = !canSend(d);
       renderOffer();
       if (d.update) {
@@ -472,6 +552,10 @@ function startComposer(root: HTMLElement, user: User): void {
         );
       }
     };
+
+    // Too long for the server: nothing to confirm, only to shorten.
+    const limitRow = (v: LimitViolation): HTMLElement =>
+      h("div", { class: "flag" }, h("p", {}, h("strong", {}, violationText(v, FIELDS.find((x) => x.key === v.field)?.label ?? ""))));
 
     const flagRow = (f: Flag): HTMLElement => {
       const label = FIELDS.find((x) => x.key === f.field)?.label ?? "";
@@ -537,16 +621,13 @@ function startComposer(root: HTMLElement, user: User): void {
       if (d.update) {
         // The countdown moves only if this update states a new ETA.
         const etaChanged = changedFields(d.update.base, d.fields).includes("eta");
-        saveUpdate(db, { ...alert, etaMinutes: etaChanged ? etaMinutesFrom(d.fields.eta) : null, alertId: d.update.alertId, number: d.update.number }, () => {
-          composeError.textContent = "The update was not accepted by the server and was not sent. Write it again.";
-        });
+        const update = { ...alert, etaMinutes: etaChanged ? etaMinutesFrom(d.fields.eta) : null, alertId: d.update.alertId, number: d.update.number };
+        saveUpdate(db, update, (r) => reportRefusal("update", update, r));
         updating = null;
         renderCompose();
         renderUnit();
       } else {
-        saveAlert(db, alert, () => {
-          composeError.textContent = `The ${alertTypeLabel(d.alertType)} was not accepted by the server and was not sent. Write it again.`;
-        });
+        saveAlert(db, alert, (r) => reportRefusal("alert", alert, r));
       }
       note.value = "";
       review.hidden = true;
@@ -599,6 +680,7 @@ function unitRow(a: StoredAlert, updates: UnitUpdate[], update: HTMLElement | nu
         h("strong", {}, u.pending || u.status === "acknowledged" ? stateText(u.pending, u.status, u.acknowledgedAt) : "Update not yet acknowledged"),
       ),
     ),
+    rideElement(a, updates, new Date(), true),
     update,
   );
 }

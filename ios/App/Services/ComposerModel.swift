@@ -275,11 +275,13 @@ final class ComposerModel {
         draft?.confirmed.insert(flag.id)
     }
 
-    /// The rules cap each field at 500 characters (bytes); the input stays safely below.
+    /// The rules cap each field at 500 characters; typing stays safely below.
     static let maxFieldCharacters = 450
 
     func setField(_ key: String, _ value: String) {
-        let capped = String(value.prefix(Self.maxFieldCharacters))
+        let previous = draft?.fields[key] ?? kit.format.notStated
+        let capped = SendLimits.typed(
+            value, over: previous == kit.format.notStated ? "" : previous, cap: Self.maxFieldCharacters)
         draft?.fields[key] = capped.trimmingCharacters(in: .whitespaces).isEmpty ? kit.format.notStated : capped
     }
 
@@ -289,8 +291,14 @@ final class ComposerModel {
         return kit.editor.markUsedWords(d.note, usedTokens: kit.checker.usedSourceTokens(fields))
     }
 
+    /// Fields or a note longer than the server accepts. Not a flag: it cannot be confirmed, only shortened.
+    func limitViolations(_ d: Draft) -> [LimitViolation] {
+        SendLimits.violations(d.fields, format: kit.format, note: d.note)
+    }
+
     func canSend(_ d: Draft) -> Bool {
-        unresolvedFlags(d).isEmpty && kit.format.hasContent(d.fields) && (d.update == nil || !changedFields(d).isEmpty)
+        unresolvedFlags(d).isEmpty && limitViolations(d).isEmpty && kit.format.hasContent(d.fields)
+            && (d.update == nil || !changedFields(d).isEmpty)
     }
 
     func send(store: AlertStore, unitId: String, unitUid: String) {

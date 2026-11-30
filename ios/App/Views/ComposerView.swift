@@ -1,4 +1,5 @@
 import SwiftUI
+import HandoffCore
 
 /// One screen for the medic: status, alert type, the note (dictated or typed), "Write alert".
 struct ComposerView: View {
@@ -26,9 +27,7 @@ struct ComposerView: View {
                     if !composer.error.isEmpty {
                         Text(composer.error).foregroundStyle(Color.flagRed)
                     }
-                    if !app.store.rejection.isEmpty {
-                        Text(app.store.rejection).foregroundStyle(Color.flagRed)
-                    }
+                    ForEach(app.store.refusals) { r in refusalRow(r) }
                     SentList { alert in
                         app.dictation.stop()
                         composer.startUpdate(alert, store: app.store)
@@ -69,6 +68,18 @@ struct ComposerView: View {
             }
         }
         .font(.title3)
+    }
+
+    /// One refused write, until she dismisses it. The likely causes are filled in debug builds only.
+    private func refusalRow(_ r: RefusedWrite) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(r.text).foregroundStyle(Color.flagRed)
+            ForEach(r.causes, id: \.self) { Text("Likely: \($0)").font(.footnote).foregroundStyle(.secondary) }
+            Button("Dismiss") { app.store.dismiss(r) }.buttonStyle(.bordered)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, 12)
+        .overlay(alignment: .leading) { Rectangle().fill(Color.flagRed).frame(width: 4) }
     }
 
     private var alertTypePicker: some View {
@@ -231,7 +242,7 @@ struct SentList: View {
                 Text("Nothing sent yet.").foregroundStyle(.secondary)
             }
             // Re-evaluated every 30 s, so "Update" goes away when the stated arrival passes.
-            TimelineView(.periodic(from: .now, by: 30)) { context in
+            TimelineView(.periodic(from: .now, by: 15)) { context in
             ForEach(app.store.alerts) { a in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
@@ -251,6 +262,9 @@ struct SentList: View {
                                 .fontWeight(.semibold)
                                 .foregroundStyle(color(pending: u.pending, acknowledged: u.acknowledged))
                         }
+                    }
+                    if let ride = app.store.ride(a, now: context.date) {
+                        RideLineView(ride: ride)
                     }
                     if app.store.canUpdate(a, now: context.date) {
                         Button("Update") { onUpdate(a) }
@@ -276,5 +290,116 @@ struct SentList: View {
 
     private func color(pending: Bool, acknowledged: Bool) -> Color {
         pending ? .warnOrange : (acknowledged ? .okGreen : .primary)
+    }
+}
+
+/// The ride as one thin line, the same as on the board: written, the hatched stretch until the
+/// server received it, received, acknowledged, each update, and now moving toward the arrival.
+/// Every mark comes from a stored field; the label says "not sent", never "no signal".
+struct RideLineView: View {
+    let ride: RideLine.Ride
+
+    private let track: CGFloat = 20
+    private let row: CGFloat = 15
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width - 12
+            VStack(alignment: .leading, spacing: 2) {
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(Color.secondary.opacity(0.4)).frame(width: w, height: 2)
+                    ForEach(Array(ride.stretches.enumerated()), id: \.offset) { _, s in
+                        if s.hatched {
+                            Hatch().frame(width: max(2, (s.to - s.from) * w), height: 10).offset(x: s.from * w)
+                        }
+                    }
+                    if let arrival = ride.arrival, arrival < ride.end {
+                        Rectangle().fill(Color.secondary).frame(width: 2, height: track - 4).offset(x: ride.position(of: arrival) * w - 1)
+                    }
+                    ForEach(Array(ride.marks.enumerated()), id: \.offset) { _, m in
+                        dot(m).offset(x: m.pos * w - 5)
+                    }
+                    if let now = ride.now {
+                        Capsule().fill(Color.cloudBlue).frame(width: 3, height: track).offset(x: now * w - 1.5)
+                    }
+                }
+                .frame(width: w, height: track, alignment: .leading)
+                ForEach(Array(ride.stretches.enumerated()), id: \.offset) { _, s in
+                    label(s, width: w).frame(width: w, height: row)
+                }
+                HStack {
+                    Text(time(ride.start))
+                    Spacer()
+                    Text(ride.arrival.map { "arrival \(time($0))" } ?? "ETA not stated")
+                }
+                .frame(width: w, height: row)
+                .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 6)
+        }
+        .frame(height: track + 2 + CGFloat(ride.stretches.count + 1) * (row + 2))
+        .font(.caption2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+    }
+
+    @ViewBuilder private func dot(_ m: RideLine.Mark) -> some View {
+        let color: Color = m.kind == .acknowledged ? .okGreen : .primary
+        let fill: Color = m.kind == .written ? Color(.systemBackground) : color
+        if m.item == "Alert" {
+            Circle().fill(fill).overlay(Circle().stroke(color, lineWidth: 2)).frame(width: 10, height: 10)
+        } else {
+            Rectangle().fill(fill).overlay(Rectangle().stroke(color, lineWidth: 2))
+                .frame(width: 8, height: 8).rotationEffect(.degrees(45)).frame(width: 10, height: 10)
+        }
+    }
+
+    /// Left-anchored in the first half, right-anchored in the second, so a label never runs off the line.
+    @ViewBuilder private func label(_ s: RideLine.Stretch, width w: CGFloat) -> some View {
+        let text = Text(ride.stretches.count > 1 ? "\(s.item): \(s.label)" : s.label)
+            .fontWeight(s.hatched ? .semibold : .regular)
+            .foregroundStyle(s.hatched ? Color.warnOrange : Color.secondary)
+            .lineLimit(1)
+            .fixedSize()
+        if s.from <= 0.5 {
+            HStack(spacing: 0) { text; Spacer(minLength: 0) }.padding(.leading, s.from * w)
+        } else {
+            HStack(spacing: 0) { Spacer(minLength: 0); text }.padding(.trailing, (1 - s.to) * w)
+        }
+    }
+
+    private var spoken: String {
+        var parts: [String] = []
+        for s in ride.stretches {
+            var p = ["\(s.item) written \(time(ride.marks.first { $0.item == s.item && $0.kind == .written }!.at))", s.label]
+            if let r = ride.marks.first(where: { $0.item == s.item && $0.kind == .received }) { p.append("received \(time(r.at))") }
+            if let a = ride.marks.first(where: { $0.item == s.item && $0.kind == .acknowledged }) { p.append("acknowledged \(time(a.at))") }
+            parts.append(p.joined(separator: ", "))
+        }
+        if let arrival = ride.arrival { parts.append("Arrival \(time(arrival))") }
+        return parts.joined(separator: ". ")
+    }
+
+    private func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
+}
+
+/// Diagonal stripes between two thin lines: the stretch between writing and the server receiving it.
+private struct Hatch: View {
+    var body: some View {
+        Canvas { ctx, size in
+            var stripes = Path()
+            var x: CGFloat = -size.height
+            while x < size.width {
+                stripes.move(to: CGPoint(x: x, y: size.height))
+                stripes.addLine(to: CGPoint(x: x + size.height, y: 0))
+                x += 5
+            }
+            ctx.clip(to: Path(CGRect(origin: .zero, size: size)))
+            ctx.stroke(stripes, with: .color(.warnOrange), lineWidth: 1.5)
+            var edges = Path()
+            edges.addRect(CGRect(x: 0, y: 0, width: size.width, height: 1))
+            edges.addRect(CGRect(x: 0, y: size.height - 1, width: size.width, height: 1))
+            ctx.fill(edges, with: .color(.warnOrange))
+        }
     }
 }

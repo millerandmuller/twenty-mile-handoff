@@ -1,0 +1,127 @@
+{
+  "about": "The ride as one line (web/src/core/ride.ts, HandoffCore Ride.swift). Positions run from 0 (first written time) to 1 (end of the line) and are compared to 4 decimals. The arrival passed in is the card's current arrival (shared/eta-tests.json). Only stored times become marks; 'now' is the only unstored position.",
+  "labels": [
+    { "name": "12 real minutes in airplane mode", "writtenAt": "2026-11-27T14:00:00Z", "receivedAt": "2026-11-27T14:12:00Z", "expected": "not sent for 12 min" },
+    { "name": "minutes are rounded", "writtenAt": "2026-11-27T13:00:00Z", "receivedAt": "2026-11-27T13:08:40Z", "expected": "not sent for 9 min" },
+    { "name": "59 seconds is at once", "writtenAt": "2026-11-27T13:00:00Z", "receivedAt": "2026-11-27T13:00:59Z", "expected": "sent at once" },
+    { "name": "one minute is a stretch", "writtenAt": "2026-11-27T13:00:00Z", "receivedAt": "2026-11-27T13:01:00Z", "expected": "not sent for 1 min" },
+    { "name": "still queued on the phone", "writtenAt": "2026-11-27T13:00:00Z", "receivedAt": null, "expected": "not sent yet" }
+  ],
+  "lines": [
+    {
+      "name": "airplane mode, received 12 minutes later, one minute after acknowledgement",
+      "items": [{ "item": "Alert", "writtenAt": "2026-11-27T14:00:00Z", "receivedAt": "2026-11-27T14:12:00Z", "acknowledgedAt": "2026-11-27T14:13:00Z" }],
+      "arrival": "2026-11-27T14:35:00Z",
+      "now": "2026-11-27T14:14:00Z",
+      "expected": {
+        "end": "2026-11-27T14:35:00Z",
+        "now": 0.4,
+        "marks": [
+          { "item": "Alert", "kind": "written", "pos": 0 },
+          { "item": "Alert", "kind": "received", "pos": 0.342857 },
+          { "item": "Alert", "kind": "acknowledged", "pos": 0.371429 }
+        ],
+        "stretches": [{ "item": "Alert", "label": "not sent for 12 min", "hatched": true, "from": 0, "to": 0.342857 }]
+      }
+    },
+    {
+      "name": "the same card a minute later: only now has moved",
+      "items": [{ "item": "Alert", "writtenAt": "2026-11-27T14:00:00Z", "receivedAt": "2026-11-27T14:12:00Z", "acknowledgedAt": "2026-11-27T14:13:00Z" }],
+      "arrival": "2026-11-27T14:35:00Z",
+      "now": "2026-11-27T14:15:00Z",
+      "expected": {
+        "end": "2026-11-27T14:35:00Z",
+        "now": 0.428571,
+        "marks": [
+          { "item": "Alert", "kind": "written", "pos": 0 },
+          { "item": "Alert", "kind": "received", "pos": 0.342857 },
+          { "item": "Alert", "kind": "acknowledged", "pos": 0.371429 }
+        ],
+        "stretches": [{ "item": "Alert", "label": "not sent for 12 min", "hatched": true, "from": 0, "to": 0.342857 }]
+      }
+    },
+    {
+      "name": "sent at once: no hatched stretch",
+      "items": [{ "item": "Alert", "writtenAt": "2026-11-27T14:00:00Z", "receivedAt": "2026-11-27T14:00:02Z", "acknowledgedAt": null }],
+      "arrival": "2026-11-27T14:20:00Z",
+      "now": "2026-11-27T14:05:00Z",
+      "expected": {
+        "end": "2026-11-27T14:20:00Z",
+        "now": 0.25,
+        "marks": [
+          { "item": "Alert", "kind": "written", "pos": 0 },
+          { "item": "Alert", "kind": "received", "pos": 0.001667 }
+        ],
+        "stretches": [{ "item": "Alert", "label": "sent at once", "hatched": false, "from": 0, "to": 0.001667 }]
+      }
+    },
+    {
+      "name": "alert and one update, both written in the dead zone; the update's ETA moves the end",
+      "items": [
+        { "item": "Alert", "writtenAt": "2026-11-27T16:01:00Z", "receivedAt": "2026-11-27T16:09:00Z", "acknowledgedAt": "2026-11-27T16:09:30Z" },
+        { "item": "Update 2", "writtenAt": "2026-11-27T16:04:00Z", "receivedAt": "2026-11-27T16:09:00Z", "acknowledgedAt": "2026-11-27T16:17:00Z" }
+      ],
+      "arrival": "2026-11-27T16:19:00Z",
+      "now": "2026-11-27T16:10:00Z",
+      "expected": {
+        "end": "2026-11-27T16:19:00Z",
+        "now": 0.5,
+        "marks": [
+          { "item": "Alert", "kind": "written", "pos": 0 },
+          { "item": "Alert", "kind": "received", "pos": 0.444444 },
+          { "item": "Alert", "kind": "acknowledged", "pos": 0.472222 },
+          { "item": "Update 2", "kind": "written", "pos": 0.166667 },
+          { "item": "Update 2", "kind": "received", "pos": 0.444444 },
+          { "item": "Update 2", "kind": "acknowledged", "pos": 0.888889 }
+        ],
+        "stretches": [
+          { "item": "Alert", "label": "not sent for 8 min", "hatched": true, "from": 0, "to": 0.444444 },
+          { "item": "Update 2", "label": "not sent for 5 min", "hatched": true, "from": 0.166667, "to": 0.444444 }
+        ]
+      }
+    },
+    {
+      "name": "acknowledged after the arrival: the line reaches the acknowledgement; now has run past",
+      "items": [{ "item": "Alert", "writtenAt": "2026-11-27T10:00:00Z", "receivedAt": "2026-11-27T10:00:10Z", "acknowledgedAt": "2026-11-27T10:20:00Z" }],
+      "arrival": "2026-11-27T10:10:00Z",
+      "now": "2026-11-27T10:30:00Z",
+      "expected": {
+        "end": "2026-11-27T10:20:00Z",
+        "now": null,
+        "marks": [
+          { "item": "Alert", "kind": "written", "pos": 0 },
+          { "item": "Alert", "kind": "received", "pos": 0.008333 },
+          { "item": "Alert", "kind": "acknowledged", "pos": 1 }
+        ],
+        "stretches": [{ "item": "Alert", "label": "sent at once", "hatched": false, "from": 0, "to": 0.008333 }]
+      }
+    },
+    {
+      "name": "no ETA stated and everything at once: a one-minute line, no now marker",
+      "items": [{ "item": "Alert", "writtenAt": "2026-11-27T09:00:00Z", "receivedAt": "2026-11-27T09:00:05Z", "acknowledgedAt": null }],
+      "arrival": null,
+      "now": "2026-11-27T09:30:00Z",
+      "expected": {
+        "end": "2026-11-27T09:01:00Z",
+        "now": null,
+        "marks": [
+          { "item": "Alert", "kind": "written", "pos": 0 },
+          { "item": "Alert", "kind": "received", "pos": 0.083333 }
+        ],
+        "stretches": [{ "item": "Alert", "label": "sent at once", "hatched": false, "from": 0, "to": 0.083333 }]
+      }
+    },
+    {
+      "name": "still queued on the phone: the stretch runs to now",
+      "items": [{ "item": "Alert", "writtenAt": "2026-11-27T12:00:00Z", "receivedAt": null, "acknowledgedAt": null }],
+      "arrival": "2026-11-27T12:30:00Z",
+      "now": "2026-11-27T12:06:00Z",
+      "expected": {
+        "end": "2026-11-27T12:30:00Z",
+        "now": 0.2,
+        "marks": [{ "item": "Alert", "kind": "written", "pos": 0 }],
+        "stretches": [{ "item": "Alert", "label": "not sent yet", "hatched": true, "from": 0, "to": 0.2 }]
+      }
+    }
+  ]
+}

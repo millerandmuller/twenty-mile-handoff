@@ -27,6 +27,8 @@ The rule, in the words the app shows under its status: "Without signal, the aler
 
 A transport is not one message. After the first alert the medic taps "Update" and says only what changed. The model does the same job as before, with the same prompt: it writes her new words into the ten lines. Everything else is computed, not generated: the app merges the update into the alert (ETA and Trend are replaced; in Vital signs a new value replaces the one with the same label, so a new GCS replaces the GCS; other fields keep what she said before and add what she says now), and the check runs against both of her notes together (nothing in the alert that is in neither note, nothing of the update left out). The update is its own Firestore document linked to the alert and queues like an alert. The board shows the same card, never a second one: a changed vital sign reads "GCS 14 → 11", each update has a line with the time it was written and the time it was received, and the countdown moves only if the update states a new ETA. The board says nothing about what a change means. Merge, change display and check are shared rules with shared vectors (`shared/update-tests.json`).
 
+Each card, on the board and on the phone, carries the ride as one thin line: from the time the alert was written to the stated arrival. A dot for written, a hatched stretch until the server received it, dots for received and acknowledged, the same for each update, and a marker for now moving toward the arrival. Only stored times are drawn, and nothing is estimated. The stretch says "not sent for 12 min", never "no signal for 12 min": the phone knows when it wrote and the server knows when it received, but neither knows the coverage in between. Under a minute it says "sent at once". Shared vectors: `shared/ride-tests.json`.
+
 The curated scenario T-01 has one curated update, "GCS now 11, SBP 190, vomited once, ETA 15 min", written 20 minutes after the first alert. Its wording and the course of the values are not sourced; the product shows her numbers and says nothing about what they mean.
 
 ## What runs where
@@ -56,12 +58,14 @@ Both clients bundle the same files from [`shared/`](shared):
 - `check-rules.json`: synonyms (for example "pulse ox" and "pulse oximetry"), the listed terms the check watches, negations, vital-sign labels, and the words shown for each kind of flag
 - `check-tests.json`, `parse-tests.json`: test vectors that **both** implementations must pass
 - `scenarios/scenarios.json`: four curated scenarios (stroke, trauma, STEMI, and a dictated stroke note, T-04, that the iPhone's on-device model does not write cleanly: blocked by the check in 5 of 5 measured runs) and the curated update to the stroke scenario
+- `limit-tests.json`: vectors for the length limits of the Firestore rules (a field over 500 characters or a note over 4,000 locks "Confirm and send" and is named), the message for a write the server refused, and the diagnosis that development builds save locally
+- `ride-tests.json`: vectors for the ride line: positions, the "not sent for N min" label, the now marker
 - `trace-tests.json`: vectors for the badge text, the trace line and recognising a cloud quota refusal
 - `update-tests.json`: vectors for merging an update, showing its changes and checking it over both notes
 
 The model answers in labelled lines that the app parses, rather than JSON. On iOS, hybrid structured output is not documented yet, and the same prompt must run on both platforms.
 
-On the iPhone the request uses greedy sampling (`FirebaseAI.GenerationOptions(sampling: .greedy)`), so the same note gives the same alert. With the default random sampling the Apple model invented a value in some runs; the check caught those, but a repeatable answer is the better start.
+On the iPhone the request uses greedy sampling (`FirebaseAI.GenerationOptions(sampling: .greedy)`), so on one OS version the same note gave the same alert in the measured runs; an iOS update can change the model and its answers. With the default random sampling the Apple model invented a value in some runs; the check caught those, but a repeatable answer is the better start.
 
 ### Measuring the on-device models
 
@@ -75,9 +79,11 @@ ios/scripts/measure-ios.sh out-ios.json 5        # connected, unlocked iPhone: b
 
 The iPhone runner is compiled into Debug builds only (`-measure <runs>` launch argument). The score counts, per scenario, the runs that are clean, the runs the check blocks, and the runs with a fault that no flag reports (the number that has to stay at zero).
 
+Latest iPhone measurement (2026-11-30, iPhone 16, iOS 27.2.1, prompt unchanged, 5 runs per scenario, one identical answer per scenario, 2.7 to 5.3 s): T-03 clean 5 of 5; T-01 blocked 5 of 5 (the glucose reading filed under Present condition); T-02 blocked 5 of 5 ("30s male" missing from Age and sex); T-04 blocked 5 of 5 (blood glucose dropped). The score counted no fault without a flag. Misplacements the check does not flag: T-01 files "no change en route" under Tests and treatment and repeats the ETA in Trend; T-02 repeats the vital signs under Present condition. Before the iOS update (2026-11-26 and 27) T-01 to T-03 were clean in the measured runs.
+
 ## Reproduce
 
-Built on macOS 26.5 (Apple M4) with Xcode 26.2 and Node 25. On-device inference in Chrome requires Chrome Desktop 139 or later.
+Built on macOS 26.5 (Apple M4) with Xcode 26.2 and Node 25; the iPhone app was rebuilt on 2026-11-30 with Xcode 27.2 for iOS 27.2.1. On-device inference in Chrome requires Chrome Desktop 139 or later.
 
 ### Chrome (board and composer)
 
@@ -115,8 +121,8 @@ The Firebase Apple SDK is pinned to **12.19.3**. Version 13.0.0 removed `HybridM
 - No practicing paramedic has reviewed the product or its test cases.
 - Abbreviations such as HR, RR and BP are not sourced from a protocol.
 - The check works on numbers and on a listed vocabulary, in both directions. A free-text addition outside that vocabulary is not caught, and neither is a dropped word outside it; the words of her note that reached the alert are highlighted so she can see the rest. Numbers spoken as words ("one twelve") are not matched. Units and the signs "<", ">", "+" and "-" are not compared. "No diagnosis, no severity, no advice" is a prompt rule backed by that word list, not a guarantee. The medic confirms every alert before it is sent.
-- The on-device measurements cover three curated notes on one iPhone 16 and a handful of other notes. On notes unlike the curated ones the Apple model still drops or misplaces values, and it has copied a phrase from the prompt's example; in the measured runs the check flagged each of these.
-- Short notes: the on-device model on the iPhone does not write a short update cleanly. For "GCS now 11, SBP 190, vomited once, ETA 15 min" after the stroke alert it copied a phrase and values from the prompt's example, or put vital signs outside Vital signs, in all 25 measured runs (five ways of passing the note to the model, 5 runs each). The check blocked every run. She then types the changed values into the fields, and the update says "Typed by medic".
+- The on-device measurements cover three curated notes on one iPhone 16 and a handful of other notes. On notes unlike the curated ones the Apple model still drops or misplaces values, and it has copied a phrase from the prompt's example; in the runs measured before 2026-11-30 the check flagged each of these. Its answers changed with iOS 27.2.1 (see "Measuring the on-device models").
+- Short notes: the on-device model on the iPhone does not write a short update cleanly. For "GCS now 11, SBP 190, vomited once, ETA 15 min" after the stroke alert it copied a phrase and values from the prompt's example, or put vital signs outside Vital signs, in all 25 measured runs (2026-11-27, before the iOS update; five ways of passing the note to the model, 5 runs each). The check blocked every run. She then types the changed values into the fields, and the update says "Typed by medic".
 - The ETA is what the medic states; there are no maps or vehicle tracking.
 - The dead-zone figures used in the pitch describe one county (CISA REMCDP fact sheet, Gunnison County, Colorado).
 

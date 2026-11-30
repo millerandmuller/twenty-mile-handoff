@@ -13,6 +13,7 @@ struct ReviewView: View {
         NavigationStack {
             if let draft = composer.draft {
                 let flags = composer.unresolvedFlags(draft)
+                let over = composer.limitViolations(draft)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
                         HStack {
@@ -48,13 +49,19 @@ struct ReviewView: View {
                         // An update typed by hand has no note: no empty "What you said" box.
                         if !draft.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { saidPanel(draft) }
                         if draft.update != nil { changesPanel(draft) }
+                        ForEach(over, id: \.field) { v in limitRow(v) }
                         ForEach(flags, id: \.id) { flag in flagRow(flag) }
                         ForEach(composer.kit.format.fields) { f in
-                            fieldRow(f, draft: draft, flagged: flags.contains { $0.field == f.key })
+                            fieldRow(f, draft: draft,
+                                     flagged: flags.contains { $0.field == f.key } || over.contains { $0.field == f.key })
                         }
                         Text("Field order: \(composer.kit.format.reference).")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
+                        // Right above the locked button: why the server would refuse this.
+                        ForEach(over, id: \.field) { v in
+                            Text(limitText(v)).fontWeight(.semibold).foregroundStyle(Color.flagRed)
+                        }
                         Button {
                             focused = nil // the keyboard closes on send
                             composer.send(store: app.store, unitId: app.session.unitId, unitUid: app.session.uid ?? "")
@@ -69,8 +76,10 @@ struct ReviewView: View {
                 .scrollDismissesKeyboard(.immediately) // scrolling the alert closes the keyboard
                 // With the keyboard open, the reason for the focused field's red frame sits right above the keyboard.
                 .safeAreaInset(edge: .bottom) {
-                    if let key = focused, let flag = flags.first(where: { $0.field == key }) {
-                        pinnedFlag(flag, draft: draft)
+                    if let key = focused, let v = over.first(where: { $0.field == key }) {
+                        pinned(limitText(v))
+                    } else if let key = focused, let flag = flags.first(where: { $0.field == key }) {
+                        pinnedFlag(flag)
                     }
                 }
                 .toolbarBackground(.visible, for: .navigationBar)
@@ -145,9 +154,24 @@ struct ReviewView: View {
         return composer.kit.checker.message(for: flag, fieldLabel: label, fieldValue: value)
     }
 
-    private func pinnedFlag(_ flag: Flag, draft: Draft) -> some View {
+    private func pinnedFlag(_ flag: Flag) -> some View {
         let message = flagMessage(flag)
-        return Text("\(message.title) \(message.detail)")
+        return pinned("\(message.title) \(message.detail)")
+    }
+
+    private func limitText(_ v: LimitViolation) -> String {
+        v.text(fieldLabel: composer.kit.format.fields.first { $0.key == v.field }?.label ?? "")
+    }
+
+    private func limitRow(_ v: LimitViolation) -> some View {
+        Text(limitText(v))
+            .foregroundStyle(Color.flagRed)
+            .padding(12)
+            .overlay(alignment: .leading) { Rectangle().fill(Color.flagRed).frame(width: 4) }
+    }
+
+    private func pinned(_ text: String) -> some View {
+        Text(text)
             .font(.body.weight(.semibold))
             .foregroundStyle(Color.flagRed)
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -1,0 +1,46 @@
+{
+  "about": "Shared vectors for the length limits of firestore.rules, the message for a refused write and the diagnosis saved in debug builds. Both clients must pass them. A text is {\"unit\", \"times\"}: the unit repeated. Lengths count UTF-16 units, as the rules' size() does in the emulator (measured 2026-11-28).",
+  "limits": { "field": 500, "note": 4000 },
+  "violations": [
+    { "name": "nothing over", "fields": { "history": { "unit": "x", "times": 500 } }, "note": { "unit": "x", "times": 4000 }, "expected": [] },
+    { "name": "one field over", "fields": { "history": { "unit": "x", "times": 501 } }, "note": { "unit": "x", "times": 10 }, "expected": ["history 501 500"] },
+    { "name": "fields in protocol order, then the note", "fields": { "history": { "unit": "x", "times": 790 }, "presentCondition": { "unit": "x", "times": 600 } }, "note": { "unit": "x", "times": 4001 }, "expected": ["presentCondition 600 500", "history 790 500", "note 4001 4000"] },
+    { "name": "umlauts count once", "fields": { "history": { "unit": "ü", "times": 500 } }, "note": { "unit": "ü", "times": 1 }, "expected": [] },
+    { "name": "an emoji counts twice", "fields": { "history": { "unit": "😀", "times": 251 } }, "note": { "unit": "x", "times": 1 }, "expected": ["history 502 500"] },
+    { "name": "a combining accent counts on its own", "fields": { "history": { "unit": "e\u0301", "times": 251 } }, "note": { "unit": "x", "times": 1 }, "expected": ["history 502 500"] }
+  ],
+  "violationTexts": [
+    { "field": "history", "label": "History", "length": 612, "max": 500, "expected": "History has 612 characters; the server accepts 500. Shorten it." },
+    { "field": "note", "label": "", "length": 4100, "max": 4000, "expected": "Your note has 4100 characters; the server accepts 4000. Discard this draft and write a shorter note." }
+  ],
+  "messages": [
+    { "name": "alert", "kind": "alert", "type": "Stroke alert", "number": null, "written": "19:01", "refused": "19:18", "code": "permission-denied",
+      "expected": "The Stroke alert, written 19:01, was not accepted by the server at 19:18 (permission-denied) and was not sent. Write it again." },
+    { "name": "update", "kind": "update", "type": "Stroke alert", "number": 2, "written": "19:05", "refused": "19:18", "code": "unavailable",
+      "expected": "Update 2 to the Stroke alert, written 19:05, was not accepted by the server at 19:18 (unavailable) and was not sent. Write it again." },
+    {"name": "type label without the word alert", "kind": "alert", "type": "Other", "number": null, "written": "19:01", "refused": "19:18", "code": "permission-denied", "expected": "The Other alert, written 19:01, was not accepted by the server at 19:18 (permission-denied) and was not sent. Write it again."}
+  ],
+  "causes": [
+    { "name": "nothing the device can check", "code": "permission-denied", "expected": ["None of the conditions this device can check is violated. It cannot check: the alert on the server, its clock against the server's, App Check and the deployed rules."] },
+    { "name": "long field and long note", "code": "permission-denied", "fields": { "history": { "unit": "x", "times": 501 } }, "note": { "unit": "x", "times": 4001 },
+      "expected": ["history has 501 characters, the limit is 500.", "note has 4001 characters, the limit is 4000."] },
+    { "name": "a field is missing", "code": "permission-denied", "drop": ["trend", "ecg"], "expected": ["The alert is missing the fields: ecg, trend."] },
+    { "name": "trace too long", "code": "permission-denied", "trace": { "unit": "x", "times": 201 }, "expected": ["The trace line has 201 characters, the limit is 200."] },
+    { "name": "written more than 24 hours ago", "code": "permission-denied", "ageSeconds": 86401, "expected": ["It was written more than 24 hours before the server answered."] },
+    { "name": "another unit", "code": "permission-denied", "unitMatches": false, "expected": ["It was written for another unit than the one signed in."] },
+    { "name": "number out of range", "code": "permission-denied", "number": 51, "linkedAlert": "listed", "expected": ["The update number 51 is outside 2 to 50."] },
+    { "name": "ETA out of range", "code": "permission-denied", "etaMinutes": 601, "expected": ["The ETA of 601 minutes is outside 0 to 600."] },
+    { "name": "the update's alert was refused", "code": "permission-denied", "number": 2, "linkedAlert": "rejected", "expected": ["The alert this update belongs to was refused too."] },
+    { "name": "the update's alert is gone", "code": "permission-denied", "number": 2, "linkedAlert": "missing", "expected": ["The alert this update belongs to is not in this device's list."] },
+    { "name": "the update's alert is still waiting", "code": "permission-denied", "number": 2, "linkedAlert": "queued", "expected": ["The alert this update belongs to is still waiting to be sent."] },
+    { "name": "not a refusal by the rules", "code": "invalid-argument", "expected": ["The server answered invalid-argument, which is not a refusal by the rules."] }
+  ],
+  "recordKeys": ["alertId", "alertType", "confirmedFlags", "documentId", "errorCode", "etaMinutes", "fields", "inferenceSource", "kind", "likelyCauses", "linkedAlert", "number", "refusedAt", "sourceText", "trace", "unitId", "unitMatches", "writtenAt"],
+  "errorCodes": [
+    { "domain": "FIRFirestoreErrorDomain", "code": 7, "expected": "permission-denied" },
+    { "domain": "FIRFirestoreErrorDomain", "code": 3, "expected": "invalid-argument" },
+    { "domain": "FIRFirestoreErrorDomain", "code": 16, "expected": "unauthenticated" },
+    { "domain": "FIRFirestoreErrorDomain", "code": 99, "expected": "firestore error 99" },
+    { "domain": "NSURLErrorDomain", "code": -1009, "expected": "NSURLErrorDomain -1009" }
+  ]
+}

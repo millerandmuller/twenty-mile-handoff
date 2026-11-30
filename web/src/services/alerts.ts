@@ -1,7 +1,6 @@
 // Firestore access for alerts. The composer writes; the board listens and acknowledges.
 // Offline writes stay in Firestore's local cache as pending writes: that IS the queue.
 import {
-  addDoc,
   collection,
   doc,
   limit,
@@ -9,6 +8,7 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  setDoc,
   Timestamp,
   updateDoc,
   where,
@@ -66,19 +66,27 @@ export interface StoredUpdate {
   acknowledgedAt: Date | null;
 }
 
-/** onRejected fires if the server refuses the write (it may be long after, once the signal returns). */
-export function saveAlert(db: Firestore, alert: NewAlert, onRejected: (err: Error) => void = () => undefined): void {
+/** A write the server refused: its document, when it was written, and why. */
+export interface Refusal {
+  documentId: string;
+  writtenAt: Date;
+  /** Firestore's error code, e.g. "permission-denied". */
+  code: string;
+}
+
+function write(db: Firestore, name: string, data: object, onRejected: (refusal: Refusal) => void): void {
+  const ref = doc(collection(db, name));
+  const writtenAt = Timestamp.now();
   // Not awaited on purpose: offline, the promise resolves only after the server confirms.
-  addDoc(collection(db, COLLECTION), {
-    ...alert,
-    writtenAt: Timestamp.now(),
-    receivedAt: serverTimestamp(),
-    status: "sent",
-    acknowledgedAt: null,
-  }).catch((err) => {
-    console.error("Alert write rejected by the server.", err);
-    onRejected(err);
+  setDoc(ref, { ...data, writtenAt, receivedAt: serverTimestamp(), status: "sent", acknowledgedAt: null }).catch((err) => {
+    console.error(`Write to ${name} rejected by the server.`, err);
+    onRejected({ documentId: ref.id, writtenAt: writtenAt.toDate(), code: (err as { code?: string }).code ?? "unknown" });
   });
+}
+
+/** onRejected fires if the server refuses the write (it may be long after, once the signal returns). */
+export function saveAlert(db: Firestore, alert: NewAlert, onRejected: (refusal: Refusal) => void = () => undefined): void {
+  write(db, COLLECTION, alert, onRejected);
 }
 
 function toDate(value: unknown): Date | null {
@@ -139,17 +147,8 @@ export interface NewUpdate extends NewAlert {
 }
 
 /** An update is its own document, linked to the alert; the board composes the card. Queues like an alert. */
-export function saveUpdate(db: Firestore, update: NewUpdate, onRejected: (err: Error) => void = () => undefined): void {
-  addDoc(collection(db, UPDATES), {
-    ...update,
-    writtenAt: Timestamp.now(),
-    receivedAt: serverTimestamp(),
-    status: "sent",
-    acknowledgedAt: null,
-  }).catch((err) => {
-    console.error("Update write rejected by the server.", err);
-    onRejected(err);
-  });
+export function saveUpdate(db: Firestore, update: NewUpdate, onRejected: (refusal: Refusal) => void = () => undefined): void {
+  write(db, UPDATES, update, onRejected);
 }
 
 export interface UnitUpdate extends StoredUpdate {

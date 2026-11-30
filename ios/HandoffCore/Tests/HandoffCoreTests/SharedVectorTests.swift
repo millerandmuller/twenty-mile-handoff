@@ -232,4 +232,145 @@ final class SharedVectorTests: XCTestCase {
             XCTAssertEqual(ok, c.expected, c.name)
         }
     }
+
+    private struct RideVectors: Decodable {
+        struct Label: Decodable { let name: String; let writtenAt: String; let receivedAt: String?; let expected: String }
+        struct Item: Decodable { let item: String; let writtenAt: String; let receivedAt: String?; let acknowledgedAt: String? }
+        struct Mark: Decodable { let item: String; let kind: String; let pos: Double }
+        struct Stretch: Decodable { let item: String; let label: String; let hatched: Bool; let from: Double; let to: Double }
+        struct Expected: Decodable { let end: String; let now: Double?; let marks: [Mark]; let stretches: [Stretch] }
+        struct Line: Decodable { let name: String; let items: [Item]; let arrival: String?; let now: String; let expected: Expected }
+        let labels: [Label]
+        let lines: [Line]
+    }
+
+    func testRideLineVectors() throws {
+        let v = try JSONDecoder().decode(RideVectors.self, from: data("ride-tests.json"))
+        let iso = ISO8601DateFormatter()
+        func d(_ s: String?) -> Date? { s.flatMap { iso.date(from: $0) } }
+        XCTAssertGreaterThan(v.lines.count, 0)
+        for c in v.labels {
+            XCTAssertEqual(RideLine.label(writtenAt: d(c.writtenAt)!, receivedAt: d(c.receivedAt)).label, c.expected, c.name)
+        }
+        for c in v.lines {
+            let items = c.items.map { RideLine.Item(item: $0.item, writtenAt: d($0.writtenAt)!, receivedAt: d($0.receivedAt), acknowledgedAt: d($0.acknowledgedAt)) }
+            guard let ride = RideLine.ride(items, arrival: d(c.arrival), now: d(c.now)!) else { return XCTFail(c.name) }
+            XCTAssertEqual(ride.end, d(c.expected.end), c.name)
+            if let n = c.expected.now { XCTAssertEqual(ride.now ?? -1, n, accuracy: 0.0001, c.name) } else { XCTAssertNil(ride.now, c.name) }
+            XCTAssertEqual(ride.marks.map { "\($0.item) \($0.kind.rawValue)" }, c.expected.marks.map { "\($0.item) \($0.kind)" }, c.name)
+            for (m, e) in zip(ride.marks, c.expected.marks) { XCTAssertEqual(m.pos, e.pos, accuracy: 0.0001, c.name) }
+            XCTAssertEqual(ride.stretches.map { "\($0.item) \($0.label) \($0.hatched)" }, c.expected.stretches.map { "\($0.item) \($0.label) \($0.hatched)" }, c.name)
+            for (s, e) in zip(ride.stretches, c.expected.stretches) {
+                XCTAssertEqual(s.from, e.from, accuracy: 0.0001, c.name)
+                XCTAssertEqual(s.to, e.to, accuracy: 0.0001, c.name)
+            }
+        }
+        XCTAssertNil(RideLine.ride([], arrival: nil, now: Date()))
+    }
+}
+
+/// Length limits, the refused-write message and the diagnosis (shared/limit-tests.json), as web/src/core/limits.test.ts.
+final class LimitVectorTests: XCTestCase {
+    private static let shared = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("shared")
+
+    private struct Text: Decodable {
+        let unit: String
+        let times: Int
+        var value: String { String(repeating: unit, count: times) }
+    }
+
+    private struct Vectors: Decodable {
+        struct Limits: Decodable { let field: Int; let note: Int }
+        struct Violation: Decodable { let name: String; let fields: [String: Text]; let note: Text; let expected: [String] }
+        struct ViolationText: Decodable { let field: String; let label: String; let length: Int; let max: Int; let expected: String }
+        struct Message: Decodable {
+            let name: String; let kind: String; let type: String; let number: Int?
+            let written: String; let refused: String; let code: String; let expected: String
+        }
+        struct Cause: Decodable {
+            let name: String; let code: String; let fields: [String: Text]?; let note: Text?; let drop: [String]?
+            let trace: Text?; let number: Int?; let etaMinutes: Int?; let ageSeconds: Double?
+            let unitMatches: Bool?; let linkedAlert: String?; let expected: [String]
+        }
+        struct ErrorCode: Decodable { let domain: String; let code: Int; let expected: String }
+        let limits: Limits
+        let violations: [Violation]
+        let violationTexts: [ViolationText]
+        let messages: [Message]
+        let causes: [Cause]
+        let errorCodes: [ErrorCode]
+        let recordKeys: [String]
+    }
+
+    private func load() throws -> (AlertFormat, Vectors) {
+        (try AlertFormat(data: Data(contentsOf: Self.shared.appendingPathComponent("alert-format.json"))),
+         try JSONDecoder().decode(Vectors.self, from: Data(contentsOf: Self.shared.appendingPathComponent("limit-tests.json"))))
+    }
+
+    private func fields(_ format: AlertFormat, _ over: [String: Text], drop: [String] = []) -> AlertFields {
+        var f = format.emptyFields()
+        for (key, value) in over { f[key] = value.value }
+        for key in drop { f[key] = nil }
+        return f
+    }
+
+    func testViolationVectors() throws {
+        let (format, v) = try load()
+        XCTAssertEqual(SendLimits.fieldMax, v.limits.field)
+        XCTAssertEqual(SendLimits.noteMax, v.limits.note)
+        XCTAssertGreaterThan(v.violations.count, 0)
+        for c in v.violations {
+            let found = SendLimits.violations(fields(format, c.fields), format: format, note: c.note.value)
+            XCTAssertEqual(found.map { "\($0.field) \($0.length) \($0.max)" }, c.expected, c.name)
+        }
+        for c in v.violationTexts {
+            let violation = LimitViolation(field: c.field, length: c.length, max: c.max)
+            XCTAssertEqual(violation.text(fieldLabel: c.label), c.expected)
+        }
+    }
+
+    func testRefusedWriteVectors() throws {
+        let (format, v) = try load()
+        for c in v.messages {
+            let text = Rejection.text(kind: try XCTUnwrap(RejectedKind(rawValue: c.kind)), type: c.type, number: c.number,
+                                      written: c.written, refused: c.refused, code: c.code)
+            XCTAssertEqual(text, c.expected, c.name)
+        }
+        XCTAssertGreaterThan(v.causes.count, 0)
+        for c in v.causes {
+            let causes = Rejection.likelyCauses(.init(
+                code: c.code, fields: fields(format, c.fields ?? [:], drop: c.drop ?? []), note: c.note?.value ?? "x",
+                trace: c.trace?.value, number: c.number, etaMinutes: c.etaMinutes, ageSeconds: c.ageSeconds ?? 60,
+                unitMatches: c.unitMatches ?? true, linkedAlert: c.linkedAlert.flatMap { LinkedAlert(rawValue: $0) }
+            ), format: format)
+            XCTAssertEqual(causes, c.expected, c.name)
+        }
+        for c in v.errorCodes {
+            XCTAssertEqual(Rejection.errorName(domain: c.domain, code: c.code), c.expected)
+        }
+    }
+
+    /// The saved diagnosis holds only the listed keys: no user id, no error text, no token.
+    func testSavedRecordKeys() throws {
+        let (format, v) = try load()
+        let record = RejectedWriteRecord(
+            kind: .update, documentId: "u1", alertId: "a1", number: 2, alertType: "stroke", fields: format.emptyFields(),
+            sourceText: "note", inferenceSource: "on_device", confirmedFlags: [], etaMinutes: 15, unitId: "12", trace: "t",
+            writtenAt: Date(timeIntervalSince1970: 0), refusedAt: Date(timeIntervalSince1970: 1),
+            errorCode: "permission-denied", unitMatches: true, linkedAlert: .listed, likelyCauses: [])
+        let object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(record)) as? [String: Any]
+        XCTAssertEqual(object?.keys.sorted(), v.recordKeys)
+    }
+
+    /// A field the model or the merge made too long can still be shortened by hand; typing never lengthens it.
+    func testTypingAnOverlongFieldDoesNotCutIt() {
+        let long = String(repeating: "x", count: 790)
+        XCTAssertEqual(SendLimits.typed(String(long.dropLast()), over: long, cap: 450).count, 789)
+        XCTAssertEqual(SendLimits.typed(long + "y", over: long, cap: 450), long)
+        XCTAssertEqual(SendLimits.typed(String(repeating: "x", count: 460), over: "short", cap: 450).count, 450)
+        XCTAssertEqual(SendLimits.typed("new", over: "short", cap: 450), "new")
+    }
 }

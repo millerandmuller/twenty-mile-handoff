@@ -130,3 +130,33 @@ dialog.consent::backdrop { background: rgba(0, 0, 0, 0.45); }
 .card.broken { color: var(--muted); }
 .cloud-error { font-weight: 700; margin: 4px 0 8px; }
 .cloud-error:empty { display: none; }
+
+/* The ride as one line. Thin, calm, no animation beyond the now marker moving. */
+.ride { margin: 4px 0 14px; font-size: 0.85rem; color: var(--muted); }
+.ride-track { position: relative; height: 18px; margin: 0 7px; }
+.ride-track::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: var(--line); }
+.ride-gap {
+  position: absolute; top: 4px; height: 10px; min-width: 2px;
+  background: repeating-linear-gradient(135deg, var(--warn) 0 2px, transparent 2px 6px);
+  border-top: 1px solid var(--warn); border-bottom: 1px solid var(--warn);
+}
+.ride-dot {
+  position: absolute; top: 3px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%;
+  border: 2px solid var(--ink); background: var(--ink);
+}
+.ride-dot.written { background: var(--surface); }
+.ride-dot.acknowledged { border-color: var(--ok); background: var(--ok); }
+.ride-dot.update { border-radius: 2px; transform: rotate(45deg) scale(0.85); }
+.ride-arrival { position: absolute; top: 0; width: 2px; height: 18px; margin-left: -1px; background: var(--muted); }
+.ride-now { position: absolute; top: -3px; width: 3px; height: 24px; margin-left: -1.5px; background: var(--accent); border-radius: 2px; }
+.ride-labels { position: relative; margin: 2px 7px 0; }
+.ride-labels > span { position: absolute; white-space: nowrap; }
+.ride-labels > span.gap-label { color: var(--warn); font-weight: 600; }
+.ride-ends { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.ride.compact { font-size: 0.75rem; margin: 2px 0 0; }
+.unit-list li { flex-wrap: wrap; gap: 4px 12px; }
+.unit-list li .ride { flex-basis: 100%; }
+
+.refusal {
+  margin-top: 0.75rem;
+}
